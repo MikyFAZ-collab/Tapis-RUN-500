@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.5</title>
+<title>Fractionné tapis v1.6</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -104,12 +104,13 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.5</small></h1>
+<h1>Fractionné Run500 <small>v1.6</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
  <section><h2>Choisir une séance</h2><div class="flex">
   <label>Entraînement enregistré<select id="trainingSelect" style="min-width:220px"><option value="">Séance en cours</option></select></label>
+  <button id="deleteTraining" disabled>Supprimer la séance</button>
   <label>Importer un programme XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
   <span id="importStatus" role="status"></span></div></section>
  <section><h2>Programme</h2><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
@@ -217,16 +218,26 @@ function saved(){
  Object.keys(lib).sort((a,b)=>a.localeCompare(b,'fr')).forEach(n=>{
   const o=document.createElement('option');o.value=n;o.textContent=n;$('trainingSelect').append(o);
  });
+ $('deleteTraining').disabled=!$('trainingSelect').value;
 }
 function selectTraining(n){
  if(!lib[n])return;
  prog=structuredClone(lib[n]);$('name').value=n;$('trainingSelect').value=n;$('importStatus').textContent='';
  rows()
 }
-$('trainingSelect').onchange=()=>{if($('trainingSelect').value)selectTraining($('trainingSelect').value)};
+$('trainingSelect').onchange=()=>{
+ $('deleteTraining').disabled=!$('trainingSelect').value;
+ if($('trainingSelect').value)selectTraining($('trainingSelect').value)
+};
+$('deleteTraining').onclick=()=>{
+ const n=$('trainingSelect').value;
+ if(!n||!Object.hasOwn(lib,n))return;
+ if(!confirm(`Supprimer définitivement la séance « ${n} » ?`))return;
+ delete lib[n];store('lib',lib);saved();$('importStatus').textContent=`Séance « ${n} » supprimée.`
+};
 $('save').onclick=()=>{
  const n=$('name').value.trim();if(!n){$('importStatus').textContent='Donnez un nom à la séance avant de l’enregistrer.';return}
- lib[n]=structuredClone(prog);store('lib',lib);saved();$('trainingSelect').value=n;
+ lib[n]=structuredClone(prog);store('lib',lib);saved();$('trainingSelect').value=n;$('deleteTraining').disabled=false;
 };
 $('xmlFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
