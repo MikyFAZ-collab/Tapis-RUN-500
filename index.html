@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.8</title>
+<title>Fractionné tapis v1.9</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -64,7 +64,7 @@ svg{width:100%;height:110px;display:block}
 .preview-legend span{display:flex;align-items:center;gap:7px}
 .preview-legend i{width:20px;height:4px;background:#55b5dc;display:inline-block}
 .preview-legend .elevation-key{background:#c5df51}
-.preview-legend .grade-key{height:12px;background:#f0a24b}
+.preview-legend .grade-key{height:12px;background:#70c95a}
 .preview-options{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin-top:12px;color:#d4e0e4}
 .preview-options label{display:flex;align-items:center;gap:7px;color:inherit}
 .preview-options input{width:auto;min-height:0}
@@ -108,7 +108,7 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.8</small></h1>
+<h1>Fractionné Run500 <small>v1.9</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
@@ -435,7 +435,7 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
  const elevationPath=showElevation?pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yElevation(p.elevation).toFixed(1)}`).join(' '):'';
  const gradeBars=showGrade?gradeSegments.filter(p=>p.grade>0).map(p=>{
   const x1=x(p.start),x2=x(p.end),y=yGrade(p.grade);
-  return `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,x2-x1-2).toFixed(1)}" height="${(top+h-y).toFixed(1)}" fill="#f0a24b" opacity=".8"/>`
+  return `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,x2-x1-2).toFixed(1)}" height="${(top+h-y).toFixed(1)}" fill="#70c95a" opacity=".8"/>`
  }).join(''):'';
  const heartRatePath=heartPoints.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yHeartRate(p.heartRate).toFixed(1)}`).join(' ');
  const ticks=4;
@@ -443,7 +443,7 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
   const yy=top+h-i/ticks*h,sv=maxSpeed*i/ticks,ev=maxElevation*i/ticks,tt=total*i/ticks,xx=x(tt);
   const hrLabel=showHeartRate?`<text x="${left+w+75}" y="${yy+5}" fill="#f06b6b">${Math.round(maxHeartRate*i/ticks)}</text>`:'';
   const elevationLabel=showElevation?`<text x="${left+w+10}" y="${yy+5}" fill="#b9d357">${Math.round(ev)}</text>`:'';
-  const gradeValue=maxGrade*i/ticks,gradeLabel=showGrade?`<text x="${left+w+(showElevation?62:10)}" y="${yy+5}" fill="#f0a24b">${Number.isInteger(gradeValue)?gradeValue:gradeValue.toFixed(1)}</text>`:'';
+  const gradeValue=maxGrade*i/ticks,gradeLabel=showGrade?`<text x="${left+w+(showElevation?62:10)}" y="${yy+5}" fill="#70c95a">${Number.isInteger(gradeValue)?gradeValue:gradeValue.toFixed(1)}</text>`:'';
   return `<line x1="${left}" y1="${yy}" x2="${left+w}" y2="${yy}" stroke="#49616b" stroke-dasharray="3 5"/>
    <text x="${left-10}" y="${yy+5}" text-anchor="end" fill="#70b7d1">${Math.round(sv)}</text>
    ${elevationLabel}${gradeLabel}
@@ -462,11 +462,11 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
   ${grid}
   <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#70b7d1" stroke-width="2"/>
   ${showElevation?`<line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>`:''}
-  ${showGrade?`<line x1="${left+w+(showElevation?52:0)}" y1="${top}" x2="${left+w+(showElevation?52:0)}" y2="${top+h}" stroke="#f0a24b" stroke-width="2"/>`:''}
+  ${showGrade?`<line x1="${left+w+(showElevation?52:0)}" y1="${top}" x2="${left+w+(showElevation?52:0)}" y2="${top+h}" stroke="#70c95a" stroke-width="2"/>`:''}
   <line x1="${left}" y1="${top+h}" x2="${left+w}" y2="${top+h}" stroke="#b8cbd2"/>
   <text x="${left}" y="22" fill="#70b7d1" font-weight="700">Vitesse (km/h)</text>
   ${showElevation?`<text x="${left+w}" y="22" text-anchor="end" fill="#b9d357" font-weight="700">Dénivelé cumulé (m)</text>`:''}
-  ${showGrade?`<text x="${left+w+(showElevation?52:0)}" y="22" text-anchor="end" fill="#f0a24b" font-weight="700">Pente (%)</text>`:''}
+  ${showGrade?`<text x="${left+w+(showElevation?52:0)}" y="22" text-anchor="end" fill="#70c95a" font-weight="700">Pente (%)</text>`:''}
   ${showHeartRate?`<text x="${left+w+75}" y="22" text-anchor="end" fill="#f06b6b" font-weight="700">FC (bpm)</text>`:''}
   ${gradeBars}
   ${speedPath?`<path d="${speedPath}" fill="none" stroke="#55b5dc" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
