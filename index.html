@@ -8,6 +8,7 @@
 :root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a73;--acc:#d6f23c;--line:#c5d1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101c22;--card:#1a2b33;--ink:#eef5f7;--mut:#9bb0b9;--line:#31474f}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#101c22;--card:#1a2b33;--ink:#eef5f7;--mut:#9bb0b9;--line:#31474f}
+:root{--speed:#137ea5;--grade:#91ad12;--play:#e34f4f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
 main{max-width:900px;margin:auto;padding:16px}h1{font-size:26px;margin:4px 0 12px}h2{font-size:19px;margin:0 0 8px}
 section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -17,6 +18,12 @@ button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#14262e;bo
 .head{font-size:13px;color:var(--mut)}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 label{font-size:13px;color:var(--mut);display:grid;gap:2px}label input{width:100px}
 svg{width:100%;height:110px;display:block}
+.run-plot svg{height:auto;max-height:210px;aspect-ratio:1000/190}
+.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:4px;background:var(--speed);display:inline-block}
+.legend .grade-key{height:12px;background:var(--grade)}
+.legend .play-key{height:14px;width:3px;background:var(--play)}
 .big{font-size:clamp(72px,19vw,170px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;text-align:center}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.duo b{display:block;font-size:clamp(44px,10vw,84px);line-height:1.1}
 .duo button{min-width:72px;min-height:60px;font-size:24px}.stats{text-align:center;color:var(--mut)}
@@ -41,6 +48,8 @@ svg{width:100%;height:110px;display:block}
 </div>
 <div id="run" hidden>
  <section><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div><p class="stats" id="next"></p></section>
+ <section><h2>Profil de la séance</h2><div id="runPlot" class="run-plot"></div>
+  <div class="legend"><span><i></i>Vitesse (km/h)</span><span><i class="grade-key"></i>Pente (%)</span><span><i class="play-key"></i>Vous êtes ici</span></div></section>
  <section class="duo">
   <div>Vitesse km/h<b id="spd"></b><span id="pace"></span><br><button data-s="-0.1">−</button> <button data-s="0.1">+</button></div>
   <div>Pente %<b id="inc"></b><span>&nbsp;</span><br><button data-i="-0.5">−</button> <button data-i="0.5">+</button></div></section>
@@ -102,11 +111,31 @@ function beep(f){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(S&&!document.hidden)wake()});
 const view=v=>['edit','run','end'].forEach(i=>$(i).hidden=i!=v);
+function buildRunPlot(){
+ const total=S.q.reduce((t,p)=>t+p.t,0),left=20,width=960,base=165;
+ let elapsed=0,path='',bars='';
+ S.q.forEach(p=>{
+  const x1=left+elapsed/total*width;elapsed+=p.t;
+  const x2=left+elapsed/total*width,y=130-p.s/16*95,h=Math.max(1,p.i/10*34);
+  path+=path?` V${y} H${x2}`:`M${x1} ${y} H${x2}`;
+  bars+=`<rect x="${x1+1}" y="${base-h}" width="${Math.max(x2-x1-2,1)}" height="${h}" fill="var(--grade)" opacity=".8"/>`;
+ });
+ $('runPlot').innerHTML=`<svg viewBox="0 0 1000 190" preserveAspectRatio="none" role="img" aria-label="Graphique de la vitesse et de la pente prévue pendant la séance">
+  <line x1="${left}" y1="${base}" x2="${left+width}" y2="${base}" stroke="var(--line)"/>
+  ${bars}<path d="${path}" fill="none" stroke="var(--speed)" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+  <line id="runCursor" x1="${left}" y1="15" x2="${left}" y2="${base}" stroke="var(--play)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+ </svg>`;
+ updateRunCursor(total,left,width);
+}
+function updateRunCursor(total,left=20,width=960){
+ const elapsed=S.q.slice(0,S.k).reduce((t,p)=>t+p.t,0)+S.el,x=left+Math.min(elapsed,total)/total*width;
+ $('runCursor').setAttribute('x1',x);$('runCursor').setAttribute('x2',x);
+}
 $('start').onclick=()=>{
  const q=prog.map(p=>({...p,t:sec(p.d)})).filter(p=>p.t);if(!q.length)return;
  try{ac=new AudioContext()}catch{}
  S={q,k:0,el:0,T:0,D:0,U:0,last:Date.now(),t0:Date.now(),clock:Date.now(),paused:false,pts:[],laps:[]};
- lap();point();view('run');wake();timer=setInterval(tick,250);draw()};
+ lap();point();buildRunPlot();view('run');wake();timer=setInterval(tick,250);draw()};
 function lap(){send();S.laps.push({start:S.clock,from:S.pts.length,T:0,D:0})}
 function point(){S.pts.push({time:S.clock,d:S.D,a:100+S.U,v:S.paused?0:(fresh()?.v??S.q[Math.min(S.k,S.q.length-1)].s)/3.6})}
 function tick(){
@@ -124,9 +153,10 @@ function draw(){const p=S.q[S.k],n=S.q[S.k+1];
  $('spd').textContent=p.s.toFixed(1);$('pace').textContent=pace(p.s);$('inc').textContent=p.i;
  $('live').textContent=`${mmss(S.T)} · ${(S.D/1000).toFixed(2)} km · D+ ${Math.round(S.U)} m`;
  const m=fresh();$('meas').textContent=m?`Tapis : ${m.v??'?'} km/h, pente ${m.i??'?'} %`:'';
+ updateRunCursor(S.q.reduce((t,step)=>t+step.t,0));
  $('pause').textContent=S.paused?'Reprendre':'Pause'}
 document.querySelectorAll('[data-s],[data-i]').forEach(b=>b.onclick=()=>{tick();if(!S)return;const p=S.q[S.k];
- if(b.dataset.s)p.s=Math.min(16,Math.max(0,Math.round((p.s+ +b.dataset.s)*10)/10));else p.i=Math.min(10,Math.max(0,p.i+ +b.dataset.i));send();draw()});
+ if(b.dataset.s)p.s=Math.min(16,Math.max(0,Math.round((p.s+ +b.dataset.s)*10)/10));else p.i=Math.min(10,Math.max(0,p.i+ +b.dataset.i));buildRunPlot();send();draw()});
 $('pause').onclick=()=>{tick();if(!S)return;S.paused=!S.paused;point();draw()};
 $('skip').onclick=()=>{tick();if(S){advance();if(S)draw()}};
 $('stop').onclick=()=>{if($('stop').textContent!='Confirmer la fin'){$('stop').textContent='Confirmer la fin';setTimeout(()=>$('stop').textContent='Terminer la séance',3000);return}tick();if(S){point();finish()}};
