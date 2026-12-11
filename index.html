@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.2</title>
-<meta name="claude:search" content="Application tablette de fractionné sur tapis de course : programmer des séances, importer des entraînements XML, suivre vitesse et pente avec annonces vocales et exporter un fichier TCX.">
+<title>Fractionné tapis v1.3</title>
+<meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a73;--acc:#d6f23c;--line:#c5d1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -33,6 +33,7 @@ svg{width:100%;height:110px;display:block}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.duo b{display:block;font-size:clamp(44px,10vw,84px);line-height:1.1}
 .duo button{min-width:72px;min-height:60px;font-size:24px}.stats{text-align:center;color:var(--mut)}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.run-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .metric{display:grid;align-content:center;gap:2px;min-width:0}
 .metric span{color:var(--mut);font-size:clamp(13px,1.4vw,18px)}
 .metric strong{font-size:clamp(34px,4.7vw,64px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -56,6 +57,9 @@ svg{width:100%;height:110px;display:block}
 .result-legend span{display:flex;align-items:center;gap:7px}
 .result-legend i{width:20px;height:4px;background:#55b5dc;display:inline-block}
 .result-legend .elevation-key{background:#c5df51}
+.result-legend .heart-key{background:#f06b6b}
+.hr-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px;color:#d4e0e4}
+.hr-toggle input{width:auto;min-height:0}
 .end-actions{max-width:1100px;margin:auto}
 .end-actions .flex{justify-content:center}
 .end-actions #msg{text-align:center}
@@ -83,9 +87,10 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.2</small></h1>
+<h1>Fractionné Run500 <small>v1.3</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
+ <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
  <section><h2>Choisir une séance</h2><div class="flex">
   <label>Entraînement enregistré<select id="trainingSelect" style="min-width:220px"><option value="">Séance en cours</option></select></label>
   <label>Importer un programme XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
@@ -116,10 +121,11 @@ svg{width:100%;height:110px;display:block}
  <section class="duo run-values">
   <div>Vitesse km/h<b id="spd"></b><span id="pace"></span></div>
   <div>Pente %<b id="inc"></b><span>&nbsp;</span></div></section>
- <section id="metrics" class="metrics">
+ <section id="metrics" class="metrics run-metrics">
   <div class="metric"><span>Temps total</span><strong id="elapsed"></strong></div>
   <div class="metric"><span>Distance</span><strong id="distance"></strong></div>
   <div class="metric"><span>Dénivelé cumulé</span><strong id="elevation"></strong></div>
+  <div class="metric"><span>Fréquence cardiaque</span><strong id="heartRate">—</strong></div>
   <p class="stats" id="meas"></p>
  </section>
  <div class="run-actions" id="runActions">
@@ -138,8 +144,9 @@ svg{width:100%;height:110px;display:block}
    <div class="metric"><span>Allure min. (plus rapide)</span><strong id="resultMinPace"></strong></div>
    <div class="metric"><span>Allure max. (plus lente)</span><strong id="resultMaxPace"></strong></div>
   </div>
-  <div class="result-chart"><h3>Profil de la séance</h3><div id="resultPlot"></div>
-   <div class="result-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span></div>
+  <div class="result-chart"><h3>Profil de la séance</h3><label class="hr-toggle"><input id="showHr" type="checkbox"> Afficher la fréquence cardiaque</label><div id="resultPlot"></div>
+   <div class="result-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="heartLegend" hidden><i class="heart-key"></i>Fréquence cardiaque (bpm)</span></div>
+   <p id="heartPlotStatus" role="status" style="text-align:center"></p>
   </div>
  </section>
  <section class="end-actions"><div class="flex">
@@ -215,9 +222,18 @@ $('xmlFile').onchange=async e=>{
  e.target.value=''
 };
 let cp=null,M=null,Q=Promise.resolve();
+let hrDevice=null,hrBpm=null,hrAt=0;
 const status=t=>$('bts').textContent=t;
 const cmd=bytes=>{if(!cp)return;Q=Q.then(()=>cp.writeValueWithResponse(new Uint8Array(bytes))).catch(()=>status('Le tapis a refusé une commande : réglez-le à la main.'))};
 function send(){if(!cp||!S||!$('ctl').checked)return;const p=S.q[S.k],v=Math.round(p.s*100),i=Math.round(p.i*10);if(v>0)cmd([2,v&255,v>>8]);cmd([3,i&255,(i>>8)&255])}
+function stopTreadmill(){
+ if(!cp){
+  if($('bts').textContent.includes('lecture seule'))status('Tapis connecté en lecture seule : arrêtez-le manuellement.');
+  return
+ }
+ if(!$('ctl').checked){status('Séance terminée : arrêtez le tapis manuellement (réglage automatique désactivé).');return}
+ cmd([8,1]);status('Commande d’arrêt envoyée au tapis.')
+}
 function data(e){const d=e.target.value,f=d.getUint16(0,true);let o=2;const m={...M,t:Date.now()};
  if(!(f&1)){m.v=d.getUint16(o,true)/100;o+=2}if(f&2)o+=2;if(f&4)o+=3;if(f&8)m.i=d.getInt16(o,true)/10;M=m}
 const fresh=()=>M&&Date.now()-M.t<3000?M:null;
@@ -228,6 +244,31 @@ $('bt').onclick=async()=>{if(!navigator.bluetooth){status('Bluetooth indisponibl
   dev.addEventListener('gattserverdisconnected',()=>{cp=null;M=null;status('Tapis déconnecté')});
   try{const c=await sv.getCharacteristic(0x2AD9);await c.startNotifications();cp=c;cmd([0])}catch{cp=null}
   status('Connecté à '+dev.name+(cp?'':' (lecture seule)'))}catch(e){status('Connexion impossible : '+e.message)}};
+function heartRateData(e){
+ const data=e.target.value,flags=data.getUint8(0),bpm=flags&1?data.getUint16(1,true):data.getUint8(1);
+ if(!bpm)return;
+ hrBpm=bpm;hrAt=Date.now();
+ $('hrStatus').textContent=`Connectée · ${bpm} bpm`;
+ if(S)draw()
+}
+function freshHeartRate(){return hrBpm&&Date.now()-hrAt<5000?hrBpm:null}
+$('hrConnect').onclick=async()=>{
+ if(hrDevice?.gatt.connected){hrDevice.gatt.disconnect();return}
+ if(!navigator.bluetooth){$('hrStatus').textContent='Bluetooth indisponible : ouvrez la page dans Chrome, en HTTPS.';return}
+ try{
+  $('hrStatus').textContent='Recherche de la ceinture…';
+  const device=await navigator.bluetooth.requestDevice({filters:[{services:[0x180d]}]});
+  const service=await(await device.gatt.connect()).getPrimaryService(0x180d);
+  const characteristic=await service.getCharacteristic(0x2a37);
+  characteristic.addEventListener('characteristicvaluechanged',heartRateData);
+  device.addEventListener('gattserverdisconnected',()=>{
+   hrDevice=null;hrBpm=null;hrAt=0;$('hrConnect').textContent='Connecter la ceinture Garmin HRM';
+   $('hrStatus').textContent='Ceinture cardio déconnectée';if(S)draw()
+  });
+  await characteristic.startNotifications();hrDevice=device;
+  $('hrConnect').textContent='Déconnecter la ceinture';$('hrStatus').textContent=`Connectée · ${device.name||'Garmin HRM'}`
+ }catch(e){hrDevice=null;$('hrStatus').textContent=`Connexion impossible : ${e.message}`}
+};
 let S=null,timer,ac,lock;
 function speakSegment(p,prefix='Prochain segment'){
  if(!$('voiceEnabled').checked||!('speechSynthesis'in window))return;
@@ -276,9 +317,10 @@ $('start').onclick=()=>{
 function lap(){send();S.laps.push({start:S.clock,from:S.pts.length,T:0,D:0})}
 function point(){
  const measured=fresh(),speed=S.paused?0:(measured?.v??S.q[Math.min(S.k,S.q.length-1)].s)/3.6;
- S.pts.push({time:S.clock,elapsed:S.T,d:S.D,a:100+S.U,e:S.U,v:speed,paused:S.paused})
+ S.pts.push({time:S.clock,elapsed:S.T,d:S.D,a:100+S.U,e:S.U,v:speed,hr:freshHeartRate(),paused:S.paused})
 }
 function tick(){
+ if(!S)return;
  const now=Date.now();let dt=(now-S.last)/1000;S.last=now;if(S.paused){S.clock+=dt*1000;return}
  while(dt>0&&S){const p=S.q[S.k],h=Math.min(dt,p.t-S.el,1),m=fresh(),d=(m?.v??p.s)/3.6*h,L=S.laps.at(-1),before=p.t-S.el;
   S.clock+=h*1000;S.el+=h;S.T+=h;S.D+=d;S.U+=d*Math.max(0,m?.i??p.i)/100;L.T+=h;L.D+=d;dt-=h;
@@ -297,6 +339,7 @@ function draw(){const p=S.q[S.k],n=S.q[S.k+1];
  $('next').textContent=n?`Ensuite : ${n.name}, ${n.s} km/h, ${n.i} %`:'Dernière étape';
  $('spd').textContent=p.s.toFixed(1);$('pace').textContent=pace(p.s);$('inc').textContent=p.i;
  $('elapsed').textContent=mmss(S.T);$('distance').textContent=(S.D/1000).toFixed(2)+' km';$('elevation').textContent=Math.round(S.U)+' m';
+ $('heartRate').textContent=freshHeartRate()?`${freshHeartRate()} bpm`:'—';
  const m=fresh();$('meas').textContent=m?`Tapis : ${m.v??'?'} km/h, pente ${m.i??'?'} %`:'';
  updateRunCursor(S.q.reduce((t,step)=>t+step.t,0));
  $('pause').textContent=S.paused?'Reprendre':'Pause'}
@@ -313,45 +356,58 @@ document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=do
 $('stop').onclick=()=>{if($('stop').textContent!='Confirmer la fin'){$('stop').textContent='Confirmer la fin';setTimeout(()=>$('stop').textContent='Terminer la séance',3000);return}tick();if(S){point();finish()}};
 let result=load('result',null);
 function finish(){clearInterval(timer);voicePause(true);if('speechSynthesis'in window)speechSynthesis.cancel();try{lock?.release()}catch{}
+ stopTreadmill();
  result={name:S.name,t0:S.t0,T:S.T,D:S.D,U:S.U,pts:S.pts,laps:S.laps,gps:$('gps').checked,pos:$('pos').value};S=null;store('result',result);showEnd()}
 function resultPoints(r){
  return (r.pts||[]).map(p=>({
   t:Number.isFinite(p.elapsed)?p.elapsed:Math.max(0,(p.time-r.t0)/1000),
   speed:Math.max(0,(+p.v||0)*3.6),
   elevation:Math.max(0,Number.isFinite(p.e)?p.e:(+p.a||100)-100),
+  heartRate:Number.isFinite(p.hr)&&p.hr>0?p.hr:null,
   paused:!!p.paused
  })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.speed)&&Number.isFinite(p.elevation))
 }
 function drawResultPlot(r){
- const pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
- const left=78,right=78,top=38,bottom=62,w=1000-left-right,h=390-top-bottom;
+ const showHeartRate=$('showHr').checked,pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
+ const heartPoints=pts.filter(p=>p.heartRate!==null),hasHeartRate=heartPoints.length>0;
+ const left=78,right=showHeartRate?148:78,viewWidth=1000+right-78,top=38,bottom=62,w=viewWidth-left-right,h=390-top-bottom;
  const maxSpeed=Math.max(5,Math.ceil(Math.max(0,...pts.map(p=>p.speed))/5)*5);
  const maxElevation=Math.max(5,Math.ceil(Math.max(0,...pts.map(p=>p.elevation))/5)*5);
+ const maxHeartRate=Math.max(100,Math.ceil(Math.max(0,...heartPoints.map(p=>p.heartRate))/20)*20);
  const x=t=>left+Math.min(total,Math.max(0,t))/total*w;
  const ySpeed=v=>top+h-(v/maxSpeed)*h,yElevation=v=>top+h-(v/maxElevation)*h;
+ const yHeartRate=v=>top+h-(v/maxHeartRate)*h;
  const speedPath=pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${ySpeed(p.speed).toFixed(1)}`).join(' ');
  const elevationPath=pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yElevation(p.elevation).toFixed(1)}`).join(' ');
+ const heartRatePath=heartPoints.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yHeartRate(p.heartRate).toFixed(1)}`).join(' ');
  const ticks=4;
  const grid=Array.from({length:ticks+1},(_,i)=>{
   const yy=top+h-i/ticks*h,sv=maxSpeed*i/ticks,ev=maxElevation*i/ticks,tt=total*i/ticks,xx=x(tt);
+  const hrLabel=showHeartRate?`<text x="${left+w+75}" y="${yy+5}" fill="#f06b6b">${Math.round(maxHeartRate*i/ticks)}</text>`:'';
   return `<line x1="${left}" y1="${yy}" x2="${left+w}" y2="${yy}" stroke="#49616b" stroke-dasharray="3 5"/>
    <text x="${left-10}" y="${yy+5}" text-anchor="end" fill="#70b7d1">${Math.round(sv)}</text>
    <text x="${left+w+10}" y="${yy+5}" fill="#b9d357">${Math.round(ev)}</text>
+   ${hrLabel}
    <line x1="${xx}" y1="${top+h}" x2="${xx}" y2="${top+h+5}" stroke="#b8cbd2"/>
    <text x="${xx}" y="${top+h+25}" text-anchor="middle" fill="#d4e0e4">${mmss(tt)}</text>`
  }).join('');
- $('resultPlot').innerHTML=`<svg viewBox="0 0 1000 390" role="img" aria-label="Graphique de la vitesse et du dénivelé cumulé en fonction du temps">
+ $('heartLegend').hidden=!showHeartRate;
+ $('heartPlotStatus').textContent=showHeartRate&&!hasHeartRate?'Aucune donnée de fréquence cardiaque enregistrée pour cette séance.':'';
+ $('resultPlot').innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse, du dénivelé cumulé${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
   ${grid}
   <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#70b7d1" stroke-width="2"/>
   <line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>
   <line x1="${left}" y1="${top+h}" x2="${left+w}" y2="${top+h}" stroke="#b8cbd2"/>
   <text x="${left}" y="22" fill="#70b7d1" font-weight="700">Vitesse (km/h)</text>
   <text x="${left+w}" y="22" text-anchor="end" fill="#b9d357" font-weight="700">Dénivelé cumulé (m)</text>
+  ${showHeartRate?`<text x="${left+w+75}" y="22" text-anchor="end" fill="#f06b6b" font-weight="700">FC (bpm)</text>`:''}
   ${speedPath?`<path d="${speedPath}" fill="none" stroke="#55b5dc" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   ${elevationPath?`<path d="${elevationPath}" fill="none" stroke="#c5df51" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+  ${showHeartRate&&heartRatePath?`<path d="${heartRatePath}" fill="none" stroke="#f06b6b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   <text x="${left+w/2}" y="382" text-anchor="middle" fill="#d4e0e4">Temps écoulé (min:s)</text>
  </svg>`
 }
+document.querySelector('#showHr').onchange=()=>{if(result)drawResultPlot(result)};
 function showEnd(){
  view('end');$('msg').textContent='';
  const pts=resultPoints(result),speeds=pts.filter(p=>!p.paused).map(p=>p.speed).filter(v=>v>0);
@@ -372,7 +428,7 @@ function tcx(r){
  const iso=t=>new Date(t).toISOString(),[la,lo]=r.pos.split(',').map(Number),R=400/(2*Math.PI);
  const pos=d=>{if(!r.gps)return'';const a=d/R,y=(la||48.8366)+R*Math.sin(a)/111320,x=(lo||2.2531)+R*Math.cos(a)/(111320*Math.cos((la||48.8366)*Math.PI/180));return`<Position><LatitudeDegrees>${y.toFixed(7)}</LatitudeDegrees><LongitudeDegrees>${x.toFixed(7)}</LongitudeDegrees></Position>`};
  const laps=r.laps.map((l,k)=>{const end=r.laps[k+1]?.from??r.pts.length,pts=r.pts.slice(l.from,end);
-  return`<Lap StartTime="${iso(l.start)}"><TotalTimeSeconds>${l.T.toFixed(1)}</TotalTimeSeconds><DistanceMeters>${l.D.toFixed(1)}</DistanceMeters><Calories>0</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts.map(p=>`<Trackpoint><Time>${iso(p.time)}</Time>${pos(p.d)}<AltitudeMeters>${p.a.toFixed(2)}</AltitudeMeters><DistanceMeters>${p.d.toFixed(1)}</DistanceMeters><Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Speed>${p.v.toFixed(2)}</Speed></TPX></Extensions></Trackpoint>`).join('')}</Track></Lap>`}).join('');
+  return`<Lap StartTime="${iso(l.start)}"><TotalTimeSeconds>${l.T.toFixed(1)}</TotalTimeSeconds><DistanceMeters>${l.D.toFixed(1)}</DistanceMeters><Calories>0</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts.map(p=>`<Trackpoint><Time>${iso(p.time)}</Time>${pos(p.d)}<AltitudeMeters>${p.a.toFixed(2)}</AltitudeMeters><DistanceMeters>${p.d.toFixed(1)}</DistanceMeters>${p.hr?`<HeartRateBpm><Value>${p.hr}</Value></HeartRateBpm>`:''}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Speed>${p.v.toFixed(2)}</Speed></TPX></Extensions></Trackpoint>`).join('')}</Track></Lap>`}).join('');
  return`<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Activities><Activity Sport="Running"><Id>${iso(r.t0)}</Id>${laps}<Creator xsi:type="Device_t"><Name>Tapis fractionne with barometer</Name><UnitId>0</UnitId><ProductID>0</ProductID><Version><VersionMajor>1</VersionMajor><VersionMinor>0</VersionMinor></Version></Creator></Activity></Activities></TrainingCenterDatabase>`}
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tcx(result)],{type:'application/xml'}));
  a.download='tapis-'+new Date(result.t0).toISOString().slice(0,16).replace(/[T:]/g,'-')+'.tcx';a.click();$('msg').textContent='Fichier enregistré dans les téléchargements.'};
