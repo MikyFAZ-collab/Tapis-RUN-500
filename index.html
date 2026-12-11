@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.6</title>
+<title>Fractionné tapis v1.7</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -64,6 +64,10 @@ svg{width:100%;height:110px;display:block}
 .preview-legend span{display:flex;align-items:center;gap:7px}
 .preview-legend i{width:20px;height:4px;background:#55b5dc;display:inline-block}
 .preview-legend .elevation-key{background:#c5df51}
+.preview-legend .grade-key{height:12px;background:#f0a24b}
+.preview-options{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin-top:12px;color:#d4e0e4}
+.preview-options label{display:flex;align-items:center;gap:7px;color:inherit}
+.preview-options input{width:auto;min-height:0}
 .result-chart svg{height:auto;max-height:none;aspect-ratio:1000/390}
 .result-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;color:#d4e0e4;font-size:14px}
 .result-legend span{display:flex;align-items:center;gap:7px}
@@ -104,7 +108,7 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.6</small></h1>
+<h1>Fractionné Run500 <small>v1.7</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
@@ -128,7 +132,11 @@ svg{width:100%;height:110px;display:block}
   <div class="flex"><label>Nom du programme<input id="name" value="Ma séance" style="width:200px"></label><button id="save">Enregistrer</button></div></section>
  <section><h2>Visualisation de la séance</h2><div class="preview-card">
   <div id="previewPlot"></div>
-  <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span></div>
+  <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span id="previewElevationLegend"><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="previewGradeLegend"><i class="grade-key"></i>Pente programmée (%)</span></div>
+  <div class="preview-options">
+   <label><input id="previewElevation" type="checkbox" checked> Dénivelé cumulé</label>
+   <label><input id="previewGrade" type="checkbox" checked> Pente programmée en barres</label>
+  </div>
  </div></section>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
@@ -409,26 +417,36 @@ function resultPoints(r){
   paused:!!p.paused
  })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.speed)&&Number.isFinite(p.elevation))
 }
-function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').checked){
- const showHeartRate=includeHeartRate,pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
+function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').checked,previewOptions={}){
+ const showHeartRate=includeHeartRate,showElevation=target!=='previewPlot'||previewOptions.showElevation;
+ const showGrade=target==='previewPlot'&&previewOptions.showGrade,gradeSegments=previewOptions.gradeSegments||[];
+ const pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
  const heartPoints=pts.filter(p=>p.heartRate!==null),hasHeartRate=heartPoints.length>0;
- const left=78,right=showHeartRate?148:78,viewWidth=1000+right-78,top=38,bottom=62,w=viewWidth-left-right,h=390-top-bottom;
+ const left=78,right=showHeartRate?148:showElevation&&showGrade?130:78,viewWidth=1000+right-78,top=38,bottom=62,w=viewWidth-left-right,h=390-top-bottom;
  const maxSpeed=Math.max(5,Math.ceil(Math.max(0,...pts.map(p=>p.speed))/5)*5);
  const maxElevation=Math.max(5,Math.ceil(Math.max(0,...pts.map(p=>p.elevation))/5)*5);
+ const maxGrade=Math.max(2,Math.ceil(Math.max(0,...gradeSegments.map(p=>p.grade))/2)*2);
  const maxHeartRate=Math.max(100,Math.ceil(Math.max(0,...heartPoints.map(p=>p.heartRate))/20)*20);
  const x=t=>left+Math.min(total,Math.max(0,t))/total*w;
  const ySpeed=v=>top+h-(v/maxSpeed)*h,yElevation=v=>top+h-(v/maxElevation)*h;
+ const yGrade=v=>top+h-(v/maxGrade)*h;
  const yHeartRate=v=>top+h-(v/maxHeartRate)*h;
  const speedPath=pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${ySpeed(p.speed).toFixed(1)}`).join(' ');
- const elevationPath=pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yElevation(p.elevation).toFixed(1)}`).join(' ');
+ const elevationPath=showElevation?pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yElevation(p.elevation).toFixed(1)}`).join(' '):'';
+ const gradeBars=showGrade?gradeSegments.filter(p=>p.grade>0).map(p=>{
+  const x1=x(p.start),x2=x(p.end),y=yGrade(p.grade);
+  return `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,x2-x1-2).toFixed(1)}" height="${(top+h-y).toFixed(1)}" fill="#f0a24b" opacity=".8"/>`
+ }).join(''):'';
  const heartRatePath=heartPoints.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yHeartRate(p.heartRate).toFixed(1)}`).join(' ');
  const ticks=4;
  const grid=Array.from({length:ticks+1},(_,i)=>{
   const yy=top+h-i/ticks*h,sv=maxSpeed*i/ticks,ev=maxElevation*i/ticks,tt=total*i/ticks,xx=x(tt);
   const hrLabel=showHeartRate?`<text x="${left+w+75}" y="${yy+5}" fill="#f06b6b">${Math.round(maxHeartRate*i/ticks)}</text>`:'';
+  const elevationLabel=showElevation?`<text x="${left+w+10}" y="${yy+5}" fill="#b9d357">${Math.round(ev)}</text>`:'';
+  const gradeValue=maxGrade*i/ticks,gradeLabel=showGrade?`<text x="${left+w+(showElevation?62:10)}" y="${yy+5}" fill="#f0a24b">${Number.isInteger(gradeValue)?gradeValue:gradeValue.toFixed(1)}</text>`:'';
   return `<line x1="${left}" y1="${yy}" x2="${left+w}" y2="${yy}" stroke="#49616b" stroke-dasharray="3 5"/>
    <text x="${left-10}" y="${yy+5}" text-anchor="end" fill="#70b7d1">${Math.round(sv)}</text>
-   <text x="${left+w+10}" y="${yy+5}" fill="#b9d357">${Math.round(ev)}</text>
+   ${elevationLabel}${gradeLabel}
    ${hrLabel}
    <line x1="${xx}" y1="${top+h}" x2="${xx}" y2="${top+h+5}" stroke="#b8cbd2"/>
    <text x="${xx}" y="${top+h+25}" text-anchor="middle" fill="#d4e0e4">${mmss(tt)}</text>`
@@ -436,15 +454,21 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
  if(target==='resultPlot'){
   $('heartLegend').hidden=!showHeartRate;
   $('heartPlotStatus').textContent=showHeartRate&&!hasHeartRate?'Aucune donnée de fréquence cardiaque enregistrée pour cette séance.':''
+ }else{
+  $('previewElevationLegend').hidden=!showElevation;
+  $('previewGradeLegend').hidden=!showGrade
  }
- $(target).innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse, du dénivelé cumulé${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
+ $(target).innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse${showElevation?', du dénivelé cumulé':''}${showGrade?', de la pente programmée':''}${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
   ${grid}
   <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#70b7d1" stroke-width="2"/>
-  <line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>
+  ${showElevation?`<line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>`:''}
+  ${showGrade?`<line x1="${left+w+(showElevation?52:0)}" y1="${top}" x2="${left+w+(showElevation?52:0)}" y2="${top+h}" stroke="#f0a24b" stroke-width="2"/>`:''}
   <line x1="${left}" y1="${top+h}" x2="${left+w}" y2="${top+h}" stroke="#b8cbd2"/>
   <text x="${left}" y="22" fill="#70b7d1" font-weight="700">Vitesse (km/h)</text>
-  <text x="${left+w}" y="22" text-anchor="end" fill="#b9d357" font-weight="700">Dénivelé cumulé (m)</text>
+  ${showElevation?`<text x="${left+w}" y="22" text-anchor="end" fill="#b9d357" font-weight="700">Dénivelé cumulé (m)</text>`:''}
+  ${showGrade?`<text x="${left+w+(showElevation?52:0)}" y="22" text-anchor="end" fill="#f0a24b" font-weight="700">Pente (%)</text>`:''}
   ${showHeartRate?`<text x="${left+w+75}" y="22" text-anchor="end" fill="#f06b6b" font-weight="700">FC (bpm)</text>`:''}
+  ${gradeBars}
   ${speedPath?`<path d="${speedPath}" fill="none" stroke="#55b5dc" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   ${elevationPath?`<path d="${elevationPath}" fill="none" stroke="#c5df51" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   ${showHeartRate&&heartRatePath?`<path d="${heartRatePath}" fill="none" stroke="#f06b6b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
@@ -453,19 +477,23 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
 }
 function drawPreviewPlot(){
  const steps=prog.map(p=>({...p,t:sec(p.d)})).filter(p=>p.t>0);
- const total=steps.reduce((n,p)=>n+p.t,0),pts=[];
+ const total=steps.reduce((n,p)=>n+p.t,0),pts=[],gradeSegments=[];
  let elapsed=0,elevation=0,previousSpeed=null;
  steps.forEach(p=>{
   const speed=Math.max(0,+p.s||0)/3.6;
   if(previousSpeed===null)pts.push({elapsed:0,v:speed,e:0,a:100});
   else pts.push({elapsed,v:speed,e:elevation,a:100+elevation});
+  gradeSegments.push({start:elapsed,end:elapsed+p.t,grade:Math.max(0,+p.i||0)});
   const distance=speed*p.t;
   elevation+=distance*Math.max(0,+p.i||0)/100;
   elapsed+=p.t;previousSpeed=speed;
   pts.push({elapsed,v:speed,e:elevation,a:100+elevation})
  });
- drawResultPlot({T:total,pts},'previewPlot',false)
+ drawResultPlot({T:total,pts},'previewPlot',false,{
+  showElevation:$('previewElevation').checked,showGrade:$('previewGrade').checked,gradeSegments
+ })
 }
+['previewElevation','previewGrade'].forEach(id=>$(id).onchange=drawPreviewPlot);
 document.querySelector('#showHr').onchange=()=>{if(result)drawResultPlot(result)};
 function showEnd(){
  view('end');$('msg').textContent='';
