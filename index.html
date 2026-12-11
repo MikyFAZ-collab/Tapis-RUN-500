@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.7</title>
+<title>Fractionné tapis v1.8</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -108,7 +108,7 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.7</small></h1>
+<h1>Fractionné Run500 <small>v1.8</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
@@ -117,19 +117,11 @@ svg{width:100%;height:110px;display:block}
   <button id="deleteTraining" disabled>Supprimer la séance</button>
   <label>Importer un programme XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
   <span id="importStatus" role="status"></span></div></section>
- <section><h2>Programme</h2><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
-  <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button></section>
- <section><h2>Ajouter des intervalles</h2><div class="flex">
-  <label>Répétitions<input id="n" type="number" value="6"></label>
-  <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
-  <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
-  <button id="rep">Ajouter</button></div></section>
  <section><div id="sum" class="metrics program-summary">
    <div class="metric"><span>Durée totale</span><strong id="programTime"></strong></div>
    <div class="metric"><span>Distance estimée</span><strong id="programDistance"></strong></div>
    <div class="metric"><span>Dénivelé cumulé</span><strong id="programElevation"></strong></div>
-  </div>
-  <div class="flex"><label>Nom du programme<input id="name" value="Ma séance" style="width:200px"></label><button id="save">Enregistrer</button></div></section>
+  </div></section>
  <section><h2>Visualisation de la séance</h2><div class="preview-card">
   <div id="previewPlot"></div>
   <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span id="previewElevationLegend"><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="previewGradeLegend"><i class="grade-key"></i>Pente programmée (%)</span></div>
@@ -138,6 +130,14 @@ svg{width:100%;height:110px;display:block}
    <label><input id="previewGrade" type="checkbox" checked> Pente programmée en barres</label>
   </div>
  </div></section>
+ <section><h2>Programme</h2><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
+  <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button></section>
+ <section><h2>Ajouter des intervalles</h2><div class="flex">
+  <label>Répétitions<input id="n" type="number" value="6"></label>
+  <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
+  <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
+  <button id="rep">Ajouter</button></div></section>
+ <section><div class="flex"><label>Nom du programme<input id="name" value="Ma séance" style="width:200px"></label><button id="save">Enregistrer</button></div></section>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
   <label>Annoncer le prochain segment
