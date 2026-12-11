@@ -185,9 +185,17 @@ let S=null,timer,ac,lock;
 function speakSegment(p,prefix='Prochain segment'){
  if(!$('voiceEnabled').checked||!('speechSynthesis'in window))return;
  speechSynthesis.cancel();
- const text=`${prefix} : ${p.name}, ${mmss(p.t)}, ${p.s} kilomètres heure, pente ${p.i} pour cent.`;
+ const text=`${prefix} : ${p.name}, ${spokenDuration(p.t)}, ${p.s} kilomètres heure, pente ${p.i} pour cent.`;
  const utterance=new SpeechSynthesisUtterance(text);utterance.lang='fr-FR';utterance.rate=1;
  speechSynthesis.speak(utterance)
+}
+function spokenDuration(seconds){
+ const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),remainder=Math.floor(seconds%60);
+ return [
+  hours&&`${hours} heure${hours>1?'s':''}`,
+  minutes&&`${minutes} minute${minutes>1?'s':''}`,
+  remainder&&`${remainder} seconde${remainder>1?'s':''}`
+ ].filter(Boolean).join(' ')||'moins d’une seconde'
 }
 function voicePause(paused){if('speechSynthesis'in window)paused?speechSynthesis.pause():speechSynthesis.resume()}
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
