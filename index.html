@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<title>Fractionné tapis v1.3</title>
+<title>Fractionné tapis v1.4</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -14,7 +14,10 @@ main{max-width:900px;margin:auto;padding:16px}h1{font-size:26px;margin:4px 0 12p
 section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
 button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:46px}
 button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#14262e;border-color:var(--acc)}
-.row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px}.row input{width:100%;min-width:0}
+.row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 176px;gap:6px;margin-bottom:6px}.row input{width:100%;min-width:0}
+.row-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.row-actions button{min-width:0;min-height:44px;padding:4px;font-size:16px}
+.row-actions button:disabled{opacity:.4;cursor:default}
 .head{font-size:13px;color:var(--mut)}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 label{font-size:13px;color:var(--mut);display:grid;gap:2px}label input{width:100px}
 #xmlFile{width:min(100%,360px)}
@@ -52,6 +55,12 @@ svg{width:100%;height:110px;display:block}
 .result-metrics .metric span{color:#b8cbd2;font-size:clamp(13px,1.3vw,17px)}
 .result-metrics .metric strong{font-size:clamp(24px,3vw,38px);white-space:normal}
 .result-chart h3{margin:12px 0 4px;font-size:18px}
+.preview-card{background:#14262e;color:#eef5f7;border-radius:12px;padding:14px}
+.preview-card svg{height:auto;max-height:none;aspect-ratio:1000/390}
+.preview-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;color:#d4e0e4;font-size:14px}
+.preview-legend span{display:flex;align-items:center;gap:7px}
+.preview-legend i{width:20px;height:4px;background:#55b5dc;display:inline-block}
+.preview-legend .elevation-key{background:#c5df51}
 .result-chart svg{height:auto;max-height:none;aspect-ratio:1000/390}
 .result-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;color:#d4e0e4;font-size:14px}
 .result-legend span{display:flex;align-items:center;gap:7px}
@@ -66,6 +75,11 @@ svg{width:100%;height:110px;display:block}
 @media(min-width:700px) and (min-height:500px) and (orientation:landscape){
  body.ending main{width:100%;max-width:1240px}
  body.ending .result-chart svg{height:clamp(220px,35vh,300px);aspect-ratio:auto}
+}
+@media(max-width:650px){
+ .row{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 92px;gap:4px}
+ .row-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .row-actions button{min-height:40px;padding:2px}
 }
 #run[hidden]{display:none}
 @media(min-width:700px) and (min-height:500px) and (orientation:landscape){
@@ -87,7 +101,7 @@ svg{width:100%;height:110px;display:block}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1>Fractionné Run500 <small>v1.3</small></h1>
+<h1>Fractionné Run500 <small>v1.4</small></h1>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
@@ -104,6 +118,10 @@ svg{width:100%;height:110px;display:block}
   <button id="rep">Ajouter</button></div></section>
  <section><div id="chart"></div><p id="sum" class="stats"></p>
   <div class="flex"><label>Nom du programme<input id="name" value="Ma séance" style="width:200px"></label><button id="save">Enregistrer</button></div></section>
+ <section><h2>Visualisation de la séance</h2><div class="preview-card">
+  <div id="previewPlot"></div>
+  <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span></div>
+ </div></section>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
   <label>Annoncer le prochain segment
@@ -170,13 +188,19 @@ function rows(){
   ['name','d','s','i'].forEach(f=>{const e=document.createElement('input');e.value=st[f];e.setAttribute('aria-label',f);
    if(f=='s'||f=='i'){e.type='number';e.step=f=='s'?0.1:0.5}
    e.onchange=()=>{st[f]=f=='s'||f=='i'?+e.value:e.value;sum();if(f=='s'||f=='i')e.value=st[f]};r.append(e)});
-  const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Supprimer');x.onclick=()=>{prog.splice(k,1);rows()};r.append(x);$('rows').append(r)});
+  const actions=document.createElement('div');actions.className='row-actions';
+  const duplicate=document.createElement('button');duplicate.textContent='⧉';duplicate.title='Dupliquer cette étape';duplicate.setAttribute('aria-label','Dupliquer cette étape');duplicate.onclick=()=>{prog.splice(k+1,0,structuredClone(st));rows()};actions.append(duplicate);
+  const up=document.createElement('button');up.textContent='↑';up.title='Déplacer vers le haut';up.setAttribute('aria-label','Déplacer vers le haut');up.disabled=k===0;up.onclick=()=>{[prog[k-1],prog[k]]=[prog[k],prog[k-1]];rows()};actions.append(up);
+  const down=document.createElement('button');down.textContent='↓';down.title='Déplacer vers le bas';down.setAttribute('aria-label','Déplacer vers le bas');down.disabled=k===prog.length-1;down.onclick=()=>{[prog[k],prog[k+1]]=[prog[k+1],prog[k]];rows()};actions.append(down);
+  const remove=document.createElement('button');remove.textContent='×';remove.title='Supprimer cette étape';remove.setAttribute('aria-label','Supprimer cette étape');remove.onclick=()=>{prog.splice(k,1);rows()};actions.append(remove);
+  r.append(actions);$('rows').append(r)});
  sum()}
 function sum(){
  store('prog',prog);let T=0,D=0,U=0;prog.forEach(p=>{p.s=Math.min(16,Math.max(0,+p.s||0));p.i=Math.min(10,Math.max(0,+p.i||0));const t=sec(p.d),d=p.s/3.6*t;T+=t;D+=d;U+=d*Math.max(0,p.i)/100});
  const m=Math.max(...prog.map(p=>p.s),1);let x=0;
  $('chart').innerHTML='<svg viewBox="0 0 1000 100" preserveAspectRatio="none">'+prog.map(p=>{const w=sec(p.d)/(T||1)*1000,h=p.s/m*100,r=`<rect x="${x}" y="${100-h}" width="${Math.max(w-2,1)}" height="${h}" fill="currentColor" opacity="${.35+Math.min(Math.max(p.i,0),10)*.065}"/>`;x+=w;return r}).join('')+'</svg>';
- $('sum').textContent=`${mmss(T)} · ${(D/1000).toFixed(2)} km · D+ ${Math.round(U)} m`}
+ $('sum').textContent=`${mmss(T)} · ${(D/1000).toFixed(2)} km · D+ ${Math.round(U)} m`;
+ drawPreviewPlot()}
 $('add').onclick=()=>{prog.push(mk('Étape','2:00',10,1));rows()};
 $('clear').onclick=()=>{prog=[];rows()};
 $('rep').onclick=()=>{for(let k=1;k<=+$('n').value;k++)prog.push(mk('Effort '+k,$('ed').value,$('es').value,$('ei').value),mk('Récup '+k,$('rd').value,$('rs').value,$('ri').value));rows()};
@@ -367,8 +391,8 @@ function resultPoints(r){
   paused:!!p.paused
  })).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.speed)&&Number.isFinite(p.elevation))
 }
-function drawResultPlot(r){
- const showHeartRate=$('showHr').checked,pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
+function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').checked){
+ const showHeartRate=includeHeartRate,pts=resultPoints(r).filter(p=>!p.paused),total=Math.max(1,+r.T||0);
  const heartPoints=pts.filter(p=>p.heartRate!==null),hasHeartRate=heartPoints.length>0;
  const left=78,right=showHeartRate?148:78,viewWidth=1000+right-78,top=38,bottom=62,w=viewWidth-left-right,h=390-top-bottom;
  const maxSpeed=Math.max(5,Math.ceil(Math.max(0,...pts.map(p=>p.speed))/5)*5);
@@ -391,9 +415,11 @@ function drawResultPlot(r){
    <line x1="${xx}" y1="${top+h}" x2="${xx}" y2="${top+h+5}" stroke="#b8cbd2"/>
    <text x="${xx}" y="${top+h+25}" text-anchor="middle" fill="#d4e0e4">${mmss(tt)}</text>`
  }).join('');
- $('heartLegend').hidden=!showHeartRate;
- $('heartPlotStatus').textContent=showHeartRate&&!hasHeartRate?'Aucune donnée de fréquence cardiaque enregistrée pour cette séance.':'';
- $('resultPlot').innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse, du dénivelé cumulé${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
+ if(target==='resultPlot'){
+  $('heartLegend').hidden=!showHeartRate;
+  $('heartPlotStatus').textContent=showHeartRate&&!hasHeartRate?'Aucune donnée de fréquence cardiaque enregistrée pour cette séance.':''
+ }
+ $(target).innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse, du dénivelé cumulé${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
   ${grid}
   <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#70b7d1" stroke-width="2"/>
   <line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>
@@ -406,6 +432,21 @@ function drawResultPlot(r){
   ${showHeartRate&&heartRatePath?`<path d="${heartRatePath}" fill="none" stroke="#f06b6b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   <text x="${left+w/2}" y="382" text-anchor="middle" fill="#d4e0e4">Temps écoulé (min:s)</text>
  </svg>`
+}
+function drawPreviewPlot(){
+ const steps=prog.map(p=>({...p,t:sec(p.d)})).filter(p=>p.t>0);
+ const total=steps.reduce((n,p)=>n+p.t,0),pts=[];
+ let elapsed=0,elevation=0,previousSpeed=null;
+ steps.forEach(p=>{
+  const speed=Math.max(0,+p.s||0)/3.6;
+  if(previousSpeed===null)pts.push({elapsed:0,v:speed,e:0,a:100});
+  else pts.push({elapsed,v:speed,e:elevation,a:100+elevation});
+  const distance=speed*p.t;
+  elevation+=distance*Math.max(0,+p.i||0)/100;
+  elapsed+=p.t;previousSpeed=speed;
+  pts.push({elapsed,v:speed,e:elevation,a:100+elevation})
+ });
+ drawResultPlot({T:total,pts},'previewPlot',false)
 }
 document.querySelector('#showHr').onchange=()=>{if(result)drawResultPlot(result)};
 function showEnd(){
