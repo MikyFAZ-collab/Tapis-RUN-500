@@ -17,6 +17,8 @@ Dans **Choisir une séance**, **Exporter XML** télécharge le programme affich�
 
 Au démarrage, aucune séance n'est sélectionnée. Choisissez une séance enregistrée ou utilisez **Nouvelle séance**, puis ajoutez ou modifiez les étapes et enregistrez. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
 
+Le panneau **Programme** est replié par défaut ; dépliez-le pour modifier les étapes ou ajouter des intervalles. Le bouton de démarrage se trouve sous la visualisation de la séance.
+
 Le dernier programme en cours de modification peut être récupéré avec **Reprendre le dernier programme**. Les modifications du programme doivent être enregistrées pour mettre à jour la séance dans la bibliothèque.
 
 ## Versions
