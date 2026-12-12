@@ -1,9 +1,14 @@
 <!doctype html>
 <html lang="fr">
+<head>
 <meta charset="utf-8">
 <title>Fractionné tapis v1.11</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14262e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 :root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a73;--acc:#d6f23c;--line:#c5d1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101c22;--card:#1a2b33;--ink:#eef5f7;--mut:#9bb0b9;--line:#31474f}}
@@ -137,8 +142,11 @@ svg{width:100%;height:110px;display:block}
 }
 [hidden]{display:none!important}
 </style>
+</head>
+<body>
 <main>
 <h1>Fractionné Run500 <small>v1.11</small></h1>
+<button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
  <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
@@ -582,4 +590,27 @@ $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObject
 rows();saved();
 if(!('speechSynthesis'in window)){$('voiceEnabled').checked=false;$('voiceEnabled').disabled=true;$('voiceStatus').textContent='Synthèse vocale non disponible sur ce navigateur.'}
 if(result){const b=document.createElement('button');b.textContent='Revoir la dernière séance';b.onclick=showEnd;$('edit').append(b)}
+
+let installPrompt;
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ installPrompt=event;
+ $('installApp').hidden=false;
+});
+$('installApp').onclick=async()=>{
+ if(!installPrompt)return;
+ installPrompt.prompt();
+ await installPrompt.userChoice;
+ installPrompt=null;
+ $('installApp').hidden=true;
+};
+window.addEventListener('appinstalled',()=>{
+ installPrompt=null;
+ $('installApp').hidden=true;
+});
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(error=>console.error('Échec de l’enregistrement du service worker :',error));
+}
 </script>
+</body>
+</html>
