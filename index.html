@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v1.11</title>
+<title>Fractionné tapis v1.12</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -48,8 +48,13 @@ svg{width:100%;height:110px;display:block}
 .metric{display:grid;align-content:center;gap:2px;min-width:0}
 .metric span{color:var(--mut);font-size:clamp(13px,1.4vw,18px)}
 .metric strong{font-size:clamp(34px,4.7vw,64px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.run-values{grid-template-columns:1fr 1fr}
-.run-values .metric strong{font-size:clamp(42px,6vw,82px)}
+.run-values{display:flex;flex-direction:column;justify-content:center;gap:12px}
+.current-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.next-step{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:center;gap:8px;padding:10px;border-radius:10px;background:var(--bg);color:var(--mut);text-align:center}
+.next-step-name{font-size:clamp(14px,1.5vw,19px);font-weight:600;overflow-wrap:anywhere}
+.next-step.is-last .next-step-name{grid-column:1/-1}
+.next-step-value{display:grid;gap:2px;font-size:clamp(12px,1.2vw,16px)}
+.next-step-value strong{font-size:clamp(22px,2.7vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
 .run-actions{grid-area:actions;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-self:center}
 .app-fullscreen .run-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 .run-actions button{width:100%;height:64px;min-width:0;padding:8px;font-size:clamp(14px,1.5vw,19px)}
@@ -136,19 +141,27 @@ svg{width:100%;height:110px;display:block}
  body.running #run>section:first-child{grid-area:timer;display:flex;flex-direction:column;justify-content:center}
  body.running #run>section:nth-child(2){grid-area:plot;display:flex;flex-direction:column;justify-content:center}
  body.running #run>section:nth-child(2) #runPlot{flex:1;min-height:0;display:flex}
- body.running #run>section:nth-child(2) svg{height:100%;max-height:35vh;aspect-ratio:auto}
+ body.running #run>section:nth-child(2) svg{flex:1;min-height:0;height:100%;max-height:none;aspect-ratio:auto}
  body.running #run>section:nth-child(3){grid-area:settings;align-self:stretch}
  body.running #run #metrics{grid-area:metrics}
  body.running #run #meas{grid-column:1/-1;margin:4px 0 0;font-size:13px}
  body.running #runActions{align-self:center}
  body.running .big{font-size:clamp(64px,10vh,120px)}
+ body.running .run-values{gap:clamp(4px,1vh,12px)}
+ body.running .current-values b{font-size:clamp(34px,8vh,84px)}
+ body.running .next-step{padding:clamp(4px,.8vh,10px)}
+ body.running .next-step-value strong{font-size:clamp(18px,4vh,36px)}
+}
+@media(min-width:700px) and (min-height:500px) and (max-height:700px) and (orientation:landscape){
+ body.running .run-metrics .metric strong{font-size:clamp(26px,6vh,42px)}
+ body.running .run-actions button{height:52px}
 }
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v1.11</small></h1>
+<h1>Fractionné Run500 <small>v1.12</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
@@ -195,12 +208,20 @@ svg{width:100%;height:110px;display:block}
  <button class="go" id="start" style="width:100%;font-size:22px">Démarrer la séance</button>
 </div>
 <div id="run" hidden>
- <section><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div><p class="stats" id="next"></p></section>
+ <section><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
  <section><h2>Profil de la séance</h2><div id="runPlot" class="run-plot"></div>
   <div class="legend"><span><i></i>Vitesse (km/h)</span><span><i class="grade-key"></i>Pente (%)</span><span><i class="play-key"></i>Vous êtes ici</span></div></section>
- <section class="duo run-values">
-  <div>Vitesse km/h<b id="spd"></b><span id="pace"></span></div>
-  <div>Pente %<b id="inc"></b><span>&nbsp;</span></div></section>
+ <section class="run-values">
+  <div class="duo current-values">
+   <div>Vitesse km/h<b id="spd"></b><span id="pace"></span></div>
+   <div>Pente %<b id="inc"></b></div>
+  </div>
+  <div class="next-step" id="nextStep" aria-label="Étape suivante">
+   <div class="next-step-name" id="next"></div>
+   <div class="next-step-value" id="nextSpeedBlock"><span>Vitesse km/h</span><strong id="nextSpeed"></strong></div>
+   <div class="next-step-value" id="nextInclineBlock"><span>Pente %</span><strong id="nextIncline"></strong></div>
+  </div>
+ </section>
  <section id="metrics" class="metrics run-metrics">
   <div class="metric"><span>Temps total</span><strong id="elapsed"></strong></div>
   <div class="metric"><span>Distance</span><strong id="distance"></strong></div>
@@ -457,7 +478,10 @@ function advance(){
 }
 function draw(){const p=S.q[S.k],n=S.q[S.k+1];
  $('step').textContent=`${p.name} (${S.k+1}/${S.q.length})`;$('left').textContent=mmss(Math.ceil(p.t-S.el));
- $('next').textContent=n?`Ensuite : ${n.name}, ${n.s} km/h, ${n.i} %`:'Dernière étape';
+ $('next').textContent=n?`Ensuite : ${n.name}`:'Dernière étape';
+ $('nextStep').classList.toggle('is-last',!n);
+ $('nextSpeedBlock').hidden=!n;$('nextInclineBlock').hidden=!n;
+ if(n){$('nextSpeed').textContent=n.s.toFixed(1);$('nextIncline').textContent=n.i}
  $('spd').textContent=p.s.toFixed(1);$('pace').textContent=pace(p.s);$('inc').textContent=p.i;
  $('elapsed').textContent=mmss(S.T);$('distance').textContent=(S.D/1000).toFixed(2)+' km';$('elevation').textContent=Math.round(S.U)+' m';
  $('heartRate').textContent=freshHeartRate()?`${freshHeartRate()} bpm`:'—';
