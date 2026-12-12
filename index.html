@@ -158,6 +158,7 @@ button:disabled{opacity:.45;cursor:default}
 }
 #run[hidden]{display:none}
 body.running,body.ending{--bg:#081424;--card:#101e32;--ink:#e7eefb;--mut:#b5c8e7;--line:#344965;--speed:#1db8e8;--grade:#93b94a;--play:#f33f60;--hr:#ff3b3b}
+body.running{--play:#fff}
 body.running main{max-width:1240px}
 body.running section{background:var(--card)}
 .run-timer h2{color:var(--ink);font-size:clamp(20px,2.4vw,32px)}
@@ -621,12 +622,16 @@ function buildRunPlot(){
  updateRunCursor(total,left,width);
 }
 function updateRunHeartRate(total,left=75,width=850,top=40,base=325){
- const pts=S.pts.filter(p=>!p.paused&&p.hr),current=freshHeartRate();
- const peak=Math.max(200,...pts.map(p=>p.hr),current||0),maxHr=Math.ceil(peak/20)*20,minHr=60,height=base-top;
- const y=hr=>base-(Math.max(minHr,hr)-minHr)/(maxHr-minHr)*height;
+ const pts=S.pts.filter(p=>!p.paused&&Number.isFinite(p.hr)&&p.hr>0);
+ if(!pts.length){$('runHr').setAttribute('d','');$('runHrScale').innerHTML='';return}
+ let minHr=Infinity,maxHr=-Infinity;
+ pts.forEach(p=>{minHr=Math.min(minHr,p.hr);maxHr=Math.max(maxHr,p.hr)});
+ const span=Math.max(20,maxHr-minHr),mid=(minHr+maxHr)/2,pad=span*.1,height=base-top;
+ minHr=mid-span/2-pad;maxHr=mid+span/2+pad;
+ const y=hr=>base-(hr-minHr)/(maxHr-minHr)*height;
  let path='',previous=null;
  S.pts.forEach(p=>{
-  if(p.paused||!p.hr){previous=null;return}
+  if(p.paused||!Number.isFinite(p.hr)||p.hr<=0){previous=null;return}
   const x=left+Math.min(p.elapsed,total)/total*width;
   path+=`${previous===null?'M':'L'}${x.toFixed(1)} ${y(p.hr).toFixed(1)} `;previous=p
  });
