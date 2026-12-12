@@ -364,7 +364,7 @@ body.history-detail #history{--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a7
   </div>
  </section>
  <section class="end-actions"><div class="flex">
-  <button class="go" id="dl">Télécharger le fichier TCX</button> <button id="back">Retour au programme</button>
+  <button class="go" id="dl">Télécharger le fichier TCX</button> <button id="deleteHistory" hidden>Supprimer de l’historique</button> <button id="back">Retour au programme</button>
  </div><p id="msg" role="status"></p><p id="historySaveStatus" role="status" aria-live="polite"></p><button id="retryHistory" hidden>Réessayer l’enregistrement dans l’historique</button>
   <ol><li>Garmin : connect.garmin.com, « Importer des données ».</li><li>Strava : strava.com/upload/select.</li></ol></section>
 </div>
@@ -919,6 +919,18 @@ async function showHistory(){
 }
 $('openHistory').onclick=showHistory;
 $('historyBack').onclick=()=>view('edit');
+async function deleteHistorySession(){
+ const session=result;
+ const date=new Date(session.t0).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+ if(!confirm(`Supprimer « ${session.name||'Séance'} » du ${date} de l’historique de cet appareil ? Le programme enregistré ne sera pas supprimé.`))return;
+ $('deleteHistory').disabled=true;$('msg').textContent='Suppression en cours…';
+ try{
+  await historyOperation('readwrite',store=>store.delete(session.id));
+  await showHistory()
+ }catch(error){$('msg').textContent=`Impossible de supprimer la séance de l’historique : ${error.message}. Réessayez.`}
+ finally{$('deleteHistory').disabled=false}
+}
+$('deleteHistory').onclick=deleteHistorySession;
 function resultPoints(r){
  return (r.pts||[]).map(p=>({
   t:Number.isFinite(p.elapsed)?p.elapsed:Math.max(0,(p.time-r.t0)/1000),
@@ -1037,6 +1049,7 @@ function showEnd(){
   $('effortRows').append(row)
  });
  $('back').textContent=resultFromHistory?'Retour à l’historique':'Retour au programme';
+ $('deleteHistory').hidden=!resultFromHistory;
  $('retryHistory').hidden=!pendingHistoryResult;
  $('historySaveStatus').textContent=pendingHistoryResult?'Séance en attente d’enregistrement dans l’historique.':'';
  drawResultPlot(result)

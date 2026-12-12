@@ -43,3 +43,40 @@ test('does not fabricate effort breakdowns for old sessions without types', () =
  context.session = {laps:[{from:0, T:10, D:30}], pts:[{hr:150}]};
  assert.equal(vm.runInContext('effortStats(session)', context), null);
 });
+
+function deletionHarness({confirmed = true, fails = false} = {}) {
+ const elements = {deleteHistory: {disabled:false}, msg: {textContent:''}};
+ const calls = [];
+ const context = vm.createContext({
+  result: {id:'session-1', name:'Fractionné', t0:1600000000000},
+  $: id => elements[id],
+  confirm(message) { calls.push(['confirm', message]); return confirmed; },
+  async historyOperation(mode, operation) {
+   calls.push(['operation', mode]);
+   if (fails) throw Error('stockage indisponible');
+   return operation({delete(id) { calls.push(['delete', id]); }});
+  },
+  async showHistory() { calls.push(['refresh']); }
+ });
+ vm.runInContext(html.slice(html.indexOf('async function deleteHistorySession()'), html.indexOf("$('deleteHistory').onclick=")), context);
+ return {elements, calls, run: () => vm.runInContext('deleteHistorySession()', context)};
+}
+
+test('deletes only the selected history entry after confirmation', async () => {
+ const h = deletionHarness();
+ await h.run();
+ assert.match(h.calls[0][1], /Fractionné.*programme enregistré ne sera pas supprimé/);
+ assert.deepEqual(h.calls.slice(1), [['operation', 'readwrite'], ['delete', 'session-1'], ['refresh']]);
+ assert.equal(h.elements.deleteHistory.disabled, false);
+});
+
+test('preserves the history entry if deletion is cancelled or fails', async () => {
+ const cancelled = deletionHarness({confirmed:false});
+ await cancelled.run();
+ assert.equal(cancelled.calls.length, 1);
+ const failed = deletionHarness({fails:true});
+ await failed.run();
+ assert.match(failed.elements.msg.textContent, /Impossible de supprimer.*stockage indisponible/);
+ assert.equal(failed.elements.deleteHistory.disabled, false);
+ assert.equal(failed.calls.some(call => call[0] === 'refresh'), false);
+});
