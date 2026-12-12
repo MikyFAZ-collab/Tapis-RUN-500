@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v1.13</title>
+<title>Fractionné tapis v1.14</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -103,12 +103,17 @@ svg{width:100%;height:110px;display:block}
 .picker-import:hover{border-color:var(--speed);background:color-mix(in srgb,var(--speed) 8%,var(--card))}
 .picker-import input{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;overflow:hidden}
 .picker-import:focus-within{outline:2px solid var(--speed);outline-offset:2px}
-.training-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
-.training-card{width:100%;min-height:100px;padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:border-color .15s,background .15s,transform .15s}
+.training-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.training-card{width:100%;min-height:80px;padding:10px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:border-color .15s,background .15s,transform .15s}
 .training-card:hover{border-color:var(--speed);transform:translateY(-1px)}
-.training-card[aria-pressed=true]{border:2px solid var(--speed);padding:13px;background:color-mix(in srgb,var(--speed) 10%,var(--card))}
-.training-card-title{font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.training-card-meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:13px;font-weight:500}
+.training-card[aria-pressed=true]{border:2px solid var(--speed);padding:9px;background:color-mix(in srgb,var(--speed) 10%,var(--card))}
+.training-card-title{font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.training-card-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;color:var(--mut);font-size:12px;font-weight:500;line-height:1.2}
+.training-card-meta span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.training-card-meta strong{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+.program-actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+.program-actions label input{width:min(100%,240px)}
+.program-actions p{flex-basis:100%;margin:0;color:var(--mut);font-size:14px}
 .picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 #importStatus{font-size:14px;color:var(--mut)}
 #deleteTraining{min-height:40px;padding:7px 11px;font-size:14px}
@@ -126,9 +131,13 @@ svg{width:100%;height:110px;display:block}
  .row-actions button{min-height:40px;padding:2px}
 }
 @media(max-width:420px){
+ .picker-heading h2{font-size:18px}
+ .picker-count{font-size:12px}
  .picker-toolbar{gap:7px}
  .picker-import{padding:8px 9px;font-size:13px}
- .training-grid{grid-template-columns:1fr}
+ .training-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .training-card-meta>span:last-child{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:4px}
  .picker-footer{align-items:flex-start;flex-direction:column}
 }
 #run[hidden]{display:none}
@@ -196,7 +205,7 @@ body.ending .end-actions{background:var(--card)}
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v1.13</small></h1>
+<h1>Fractionné Run500 <small>v1.14</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
@@ -231,7 +240,7 @@ body.ending .end-actions{background:var(--card)}
   <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
   <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
   <button id="rep">Ajouter</button></div></section>
- <section><div class="flex"><label>Nom du programme<input id="name" value="Ma séance" style="width:200px"></label><button id="save">Enregistrer</button></div></section>
+ <section><div class="program-actions"><label>Nom du programme<input id="name" value="Ma séance"></label><button id="save">Enregistrer</button><button id="exportXml">Exporter la séance en XML</button><p id="exportStatus" role="status" aria-live="polite"></p></div></section>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
   <label>Annoncer le prochain segment
@@ -335,7 +344,7 @@ function saved(){
 function trainingSummary(steps){
  let duration=0,distance=0;
  steps.forEach(p=>{const t=sec(p.d);duration+=t;distance+=(+p.s||0)/3.6*t});
- return `${steps.length} étape${steps.length===1?'':'s'} · ${mmss(duration)} · ${(distance/1000).toFixed(2)} km`
+ return [String(steps.length),mmss(duration),(distance/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km']
 }
 function renderTrainingList(){
  const list=$('trainingList'),query=$('trainingSearch').value.trim().toLocaleLowerCase('fr');
@@ -351,7 +360,11 @@ function renderTrainingList(){
   const button=document.createElement('button');button.type='button';button.className='training-card';
   button.setAttribute('aria-pressed',String($('trainingSelect').value===n));
   const title=document.createElement('span');title.className='training-card-title';title.textContent=n;
-  const meta=document.createElement('span');meta.className='training-card-meta';meta.textContent=trainingSummary(lib[n]);
+  const meta=document.createElement('span');meta.className='training-card-meta';
+  trainingSummary(lib[n]).forEach((value,i)=>{
+   const item=document.createElement('span'),label=document.createElement('span'),number=document.createElement('strong');
+   label.textContent=['Étapes','Durée','Odomètre'][i];number.textContent=value;item.append(label,number);meta.append(item)
+  });
   button.append(title,meta);button.onclick=()=>{$('trainingSelect').value=n;selectTraining(n)};
   list.append(button)
  })
@@ -376,6 +389,28 @@ $('save').onclick=()=>{
  const n=$('name').value.trim();if(!n){$('importStatus').textContent='Donnez un nom à la séance avant de l’enregistrer.';return}
  lib[n]=structuredClone(prog);store('lib',lib);saved();$('trainingSelect').value=n;$('deleteTraining').disabled=false;renderTrainingList();
 };
+$('exportXml').onclick=()=>{
+ const title=$('name').value.trim()||'Séance',invalidXml=/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+ if(invalidXml.test(title)){ $('exportStatus').textContent='Le nom de la séance contient un caractère interdit en XML.';return }
+ if(!prog.length){$('exportStatus').textContent='Ajoutez au moins une étape avant l’export.';return}
+ const doc=document.implementation.createDocument('','run500-workout');
+ doc.documentElement.setAttribute('name',title);
+ for(const [index,step] of prog.entries()){
+  const duration=sec(step.d),name=String(step.name);
+  if(!Number.isSafeInteger(duration)||duration<=0){$('exportStatus').textContent=`Durée invalide à l’étape ${index+1} : indiquez une durée supérieure à zéro.`;return}
+  if(invalidXml.test(name)){$('exportStatus').textContent=`Le nom de l’étape ${index+1} contient un caractère interdit en XML.`;return}
+  if(!Number.isFinite(step.s)||step.s<0||step.s>16||!Number.isFinite(step.i)||step.i<0||step.i>10){$('exportStatus').textContent=`Vitesse ou pente invalide à l’étape ${index+1}.`;return}
+  const row=doc.createElement('row'),event=doc.createElement('textevent');
+  const h=String(Math.floor(duration/3600)).padStart(2,'0'),m=String(Math.floor(duration%3600/60)).padStart(2,'0'),s=String(duration%60).padStart(2,'0');
+  row.setAttribute('duration',`${h}:${m}:${s}`);row.setAttribute('speed',step.s);row.setAttribute('inclination',step.i);
+  event.setAttribute('message',name);row.append(event);doc.documentElement.append(row)
+ }
+ const xml='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(doc);
+ const url=URL.createObjectURL(new Blob([xml],{type:'application/xml;charset=utf-8'}));
+ const link=document.createElement('a'),filename=title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/,'').trim()||'Séance';
+ link.href=url;link.download=filename+'.xml';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ $('exportStatus').textContent='Export XML lancé.'
+};
 $('xmlFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
@@ -391,10 +426,10 @@ $('xmlFile').onchange=async e=>{
    const speed=Number(speedRaw?.replace(',','.')),inclination=Number(inclinationRaw?.replace(',','.'));
    if(!t||speedRaw===null||inclinationRaw===null||!Number.isFinite(speed)||speed<0||speed>16||!Number.isFinite(inclination)||inclination<0||inclination>10)
     throw Error(`Vitesse, pente ou durée hors limites à l’étape ${index+1}.`);
-   const label=row.querySelector('textevent')?.getAttribute('message')||`Étape ${index+1}`;
+   const label=row.querySelector('textevent')?.getAttribute('message')??`Étape ${index+1}`;
    return mk(label,mmss(t),speed,inclination)
   });
-  const name=file.name.replace(/\.xml$/i,'').trim()||'Séance importée';
+  const name=(doc.documentElement.tagName==='run500-workout'?doc.documentElement.getAttribute('name')?.trim():'')||file.name.replace(/\.xml$/i,'').trim()||'Séance importée';
   lib[name]=imported;store('lib',lib);saved();selectTraining(name);
   $('importStatus').textContent=`« ${name} » importée (${imported.length} étapes) et enregistrée.`;
  }catch(err){$('importStatus').textContent=err.message||'Impossible de lire ce fichier XML.'}
