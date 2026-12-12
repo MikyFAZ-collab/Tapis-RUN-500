@@ -522,9 +522,10 @@ $('xmlFile').onchange=async e=>{
  finally{e.target.value=''}
 };
 let cp=null,M=null,Q=Promise.resolve();
+let treadmillDevice=null,treadmillData=null,treadmillRetry=null,treadmillRetryAction=null,treadmillBusy=false,treadmillStorageWarning='';
 let hrDevice=null,hrBpm=null,hrAt=0;
 const status=t=>$('bts').textContent=t;
-const cmd=bytes=>{if(!cp)return;Q=Q.then(()=>cp.writeValueWithResponse(new Uint8Array(bytes))).catch(()=>status('Le tapis a refusé une commande : réglez-le à la main.'))};
+const cmd=bytes=>{const target=cp;if(!target)return;Q=Q.then(()=>{if(cp===target)return target.writeValueWithResponse(new Uint8Array(bytes))}).catch(()=>status('Le tapis a refusé une commande : réglez-le à la main.'))};
 function send(){if(!cp||!S||!$('ctl').checked)return;const p=S.q[S.k],v=Math.round(p.s*100),i=Math.round(p.i*10);if(v>0)cmd([2,v&255,v>>8]);cmd([3,i&255,(i>>8)&255])}
 function stopTreadmill(){
  if(!cp){
@@ -537,13 +538,86 @@ function stopTreadmill(){
 function data(e){const d=e.target.value,f=d.getUint16(0,true);let o=2;const m={...M,t:Date.now()};
  if(!(f&1)){m.v=d.getUint16(o,true)/100;o+=2}if(f&2)o+=2;if(f&4)o+=3;if(f&8)m.i=d.getInt16(o,true)/10;M=m}
 const fresh=()=>M&&Date.now()-M.t<3000?M:null;
-$('bt').onclick=async()=>{if(!navigator.bluetooth){status('Bluetooth indisponible : ouvrez la page dans Chrome, en https.');return}
- try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]}]});status('Connexion…');
-  const sv=await(await dev.gatt.connect()).getPrimaryService(0x1826),td=await sv.getCharacteristic(0x2ACD);
+function treadmillDisconnected(){
+ if(treadmillData)treadmillData.removeEventListener('characteristicvaluechanged',data);
+ cp=null;M=null;treadmillData=null;status('Tapis déconnecté')
+}
+function scheduleTreadmillRetry(action){
+ clearTimeout(treadmillRetry);
+ treadmillRetryAction=action;
+ treadmillRetry=setTimeout(()=>{treadmillRetry=null;treadmillRetryAction=null;action()},10000)
+}
+async function connectTreadmill(dev){
+ clearTimeout(treadmillRetry);treadmillRetryAction=null;
+ treadmillBusy=true;$('bt').disabled=true;status('Connexion au tapis…');
+ let td=null;
+ if(treadmillDevice&&treadmillDevice!==dev){
+  treadmillDevice.removeEventListener('gattserverdisconnected',treadmillDisconnected);
+  if(treadmillData)treadmillData.removeEventListener('characteristicvaluechanged',data);
+  if(treadmillDevice.gatt.connected)treadmillDevice.gatt.disconnect();
+  cp=null;M=null;treadmillData=null
+ }
+ treadmillDevice=dev;
+ dev.removeEventListener('gattserverdisconnected',treadmillDisconnected);
+ dev.addEventListener('gattserverdisconnected',treadmillDisconnected);
+ try{
+  const sv=await(await dev.gatt.connect()).getPrimaryService(0x1826);
+  td=await sv.getCharacteristic(0x2ACD);
+  td.removeEventListener('characteristicvaluechanged',data);
   td.addEventListener('characteristicvaluechanged',data);await td.startNotifications();
-  dev.addEventListener('gattserverdisconnected',()=>{cp=null;M=null;status('Tapis déconnecté')});
-  try{const c=await sv.getCharacteristic(0x2AD9);await c.startNotifications();cp=c;cmd([0])}catch{cp=null}
-  status('Connecté à '+dev.name+(cp?'':' (lecture seule)'))}catch(e){status('Connexion impossible : '+e.message)}};
+  let control=null;
+  try{control=await sv.getCharacteristic(0x2AD9);await control.startNotifications()}catch{control=null}
+  if(!dev.gatt.connected)throw Error('Le tapis a été déconnecté.');
+  treadmillData=td;cp=control;if(cp)cmd([0]);
+  status('Connecté à '+(dev.name||'votre tapis')+(cp?'':' (lecture seule)')+treadmillStorageWarning)
+ }catch(e){
+  if(td)td.removeEventListener('characteristicvaluechanged',data);
+  cp=null;M=null;treadmillData=null;
+  dev.removeEventListener('gattserverdisconnected',treadmillDisconnected);
+  if(dev.gatt.connected)dev.gatt.disconnect();
+  status('Connexion impossible : '+e.message+'. Nouvelle tentative dans 10 s.'+treadmillStorageWarning);
+  scheduleTreadmillRetry(()=>connectTreadmill(dev))
+ }finally{treadmillBusy=false;$('bt').disabled=false}
+}
+async function restoreTreadmill(id){
+ if(treadmillBusy)return;
+ treadmillBusy=true;$('bt').disabled=true;
+ try{
+  const devices=await navigator.bluetooth.getDevices();
+  const dev=devices.find(device=>device.id===id);
+  if(!dev){status('Tapis autorisé introuvable : sélectionnez-le avec « Connecter le tapis ».');return}
+  await connectTreadmill(dev)
+ }catch(e){
+  status('Recherche du tapis impossible : '+e.message+'. Nouvelle tentative dans 10 s.');
+  scheduleTreadmillRetry(()=>restoreTreadmill(id))
+ }finally{treadmillBusy=false;$('bt').disabled=false}
+}
+$('bt').onclick=async()=>{
+ if(treadmillBusy)return;
+ if(!navigator.bluetooth){status('Bluetooth indisponible : ouvrez la page dans Chrome, en HTTPS.');return}
+ const pendingRetry=treadmillRetryAction;
+ clearTimeout(treadmillRetry);treadmillRetryAction=null;
+ treadmillBusy=true;$('bt').disabled=true;
+ try{
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]}]});
+  treadmillStorageWarning='';
+  try{localStorage.setItem('treadmillDeviceId',dev.id)}
+  catch{treadmillStorageWarning=' Impossible de mémoriser le tapis pour le prochain démarrage.'}
+  await connectTreadmill(dev)
+ }catch(e){
+  status('Sélection du tapis impossible : '+e.message+(pendingRetry?'. Nouvelle tentative dans 10 s.':''));
+  if(pendingRetry)scheduleTreadmillRetry(pendingRetry)
+ }finally{treadmillBusy=false;$('bt').disabled=false}
+};
+function startAutomaticTreadmill(){
+ if(!navigator.bluetooth){status('Bluetooth indisponible : ouvrez la page dans Chrome, en HTTPS.');return}
+ let id;
+ try{id=localStorage.getItem('treadmillDeviceId')}
+ catch{status('Impossible de retrouver le tapis mémorisé : sélectionnez-le avec « Connecter le tapis ».');return}
+ if(!id){status('Sélectionnez le tapis une première fois pour activer la connexion automatique.');return}
+ if(!navigator.bluetooth.getDevices){status('Connexion automatique indisponible dans ce navigateur : utilisez « Connecter le tapis ».');return}
+ restoreTreadmill(id)
+}
 function heartRateData(e){
  const data=e.target.value,flags=data.getUint8(0),bpm=flags&1?data.getUint16(1,true):data.getUint8(1);
  if(!bpm)return;
@@ -829,6 +903,7 @@ if(pendingDraft){
   $('editorStatus').textContent='Brouillon non enregistré restauré automatiquement.'
  }
 }
+startAutomaticTreadmill();
 if(!('speechSynthesis'in window)){$('voiceEnabled').checked=false;$('voiceEnabled').disabled=true;$('voiceStatus').textContent='Synthèse vocale non disponible sur ce navigateur.'}
 if(result){const b=document.createElement('button');b.textContent='Revoir la dernière séance';b.onclick=showEnd;$('edit').append(b)}
 
