@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v1.14</title>
+<title>Fractionné tapis v1.15</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -92,28 +92,30 @@ svg{width:100%;height:110px;display:block}
 .end-actions .flex{justify-content:center}
 .end-actions #msg{text-align:center}
 .picker-section{padding:clamp(16px,2.4vw,24px)}
-.picker-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.picker-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .picker-heading h2{margin:0;font-size:21px}
 .picker-count{color:var(--mut);font-size:14px;white-space:nowrap}
-.picker-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.picker-search{flex:1;min-width:0;position:relative}
+.picker-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.picker-search{flex:1 1 220px;min-width:0;position:relative}
 .picker-search input{width:100%;padding-left:42px}
 .picker-search:before{content:"⌕";position:absolute;left:14px;top:7px;font-size:24px;color:var(--mut)}
 .picker-import{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--ink);font-size:15px;font-weight:650;white-space:nowrap;cursor:pointer}
 .picker-import:hover{border-color:var(--speed);background:color-mix(in srgb,var(--speed) 8%,var(--card))}
 .picker-import input{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;overflow:hidden}
 .picker-import:focus-within{outline:2px solid var(--speed);outline-offset:2px}
+.picker-export{min-height:46px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.picker-help,#exportStatus{margin:0 0 10px;color:var(--mut);font-size:13px}
+#exportStatus:empty{display:none}
 .training-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
 .training-card{width:100%;min-height:80px;padding:10px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:border-color .15s,background .15s,transform .15s}
 .training-card:hover{border-color:var(--speed);transform:translateY(-1px)}
 .training-card[aria-pressed=true]{border:2px solid var(--speed);padding:9px;background:color-mix(in srgb,var(--speed) 10%,var(--card))}
 .training-card-title{font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.training-card-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;color:var(--mut);font-size:12px;font-weight:500;line-height:1.2}
-.training-card-meta span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.training-card-meta{display:flex;flex-wrap:wrap;gap:6px 12px;width:100%;color:var(--mut);font-size:12px;font-weight:500;line-height:1.2}
+.training-card-meta>span{display:flex;flex:0 0 auto;flex-direction:column;max-width:100%;overflow-wrap:anywhere}
 .training-card-meta strong{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
 .program-actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 .program-actions label input{width:min(100%,240px)}
-.program-actions p{flex-basis:100%;margin:0;color:var(--mut);font-size:14px}
 .picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 #importStatus{font-size:14px;color:var(--mut)}
 #deleteTraining{min-height:40px;padding:7px 11px;font-size:14px}
@@ -126,6 +128,8 @@ svg{width:100%;height:110px;display:block}
 }
 @media(max-width:650px){
  .result-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .picker-search{flex-basis:100%}
+ .picker-import,.picker-export{flex:1 1 auto}
  .row{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 92px;gap:4px}
  .row-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .row-actions button{min-height:40px;padding:2px}
@@ -134,10 +138,8 @@ svg{width:100%;height:110px;display:block}
  .picker-heading h2{font-size:18px}
  .picker-count{font-size:12px}
  .picker-toolbar{gap:7px}
- .picker-import{padding:8px 9px;font-size:13px}
+ .picker-import,.picker-export{padding:8px 9px;font-size:13px}
  .training-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .training-card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
- .training-card-meta>span:last-child{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:4px}
  .picker-footer{align-items:flex-start;flex-direction:column}
 }
 #run[hidden]{display:none}
@@ -205,7 +207,7 @@ body.ending .end-actions{background:var(--card)}
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v1.14</small></h1>
+<h1>Fractionné Run500 <small>v1.15</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
@@ -214,8 +216,11 @@ body.ending .end-actions{background:var(--card)}
   <div class="picker-heading"><h2>Choisir une séance</h2><span class="picker-count" id="trainingCount"></span></div>
   <div class="picker-toolbar">
    <label class="picker-search"><span class="visually-hidden">Rechercher une séance</span><input id="trainingSearch" type="search" placeholder="Rechercher une séance…" autocomplete="off"></label>
-   <label class="picker-import">＋ Importer un fichier XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
+   <label class="picker-import">＋ Importer XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
+   <button class="picker-export" id="exportXml" aria-describedby="exportHelp">Exporter XML</button>
   </div>
+  <p class="picker-help" id="exportHelp">L’export contient la séance affichée, avec ses modifications.</p>
+  <p id="exportStatus" role="status" aria-live="polite"></p>
   <select id="trainingSelect" class="visually-hidden" aria-hidden="true" tabindex="-1"><option value="">Séance en cours</option></select>
   <div id="trainingList" class="training-grid" role="group" aria-label="Séances disponibles"></div>
   <div class="picker-footer"><span id="importStatus" role="status" aria-live="polite"></span><button id="deleteTraining" disabled>Supprimer la séance</button></div>
@@ -240,7 +245,7 @@ body.ending .end-actions{background:var(--card)}
   <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
   <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
   <button id="rep">Ajouter</button></div></section>
- <section><div class="program-actions"><label>Nom du programme<input id="name" value="Ma séance"></label><button id="save">Enregistrer</button><button id="exportXml">Exporter la séance en XML</button><p id="exportStatus" role="status" aria-live="polite"></p></div></section>
+ <section><div class="program-actions"><label>Nom du programme<input id="name" value="Ma séance"></label><button id="save">Enregistrer</button></div></section>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
   <label>Annoncer le prochain segment
@@ -325,6 +330,7 @@ function rows(){
   r.append(actions);$('rows').append(r)});
  sum()}
 function sum(){
+ $('exportStatus').textContent='';
  store('prog',prog);let T=0,D=0,U=0;prog.forEach(p=>{p.s=Math.min(16,Math.max(0,+p.s||0));p.i=Math.min(10,Math.max(0,+p.i||0));const t=sec(p.d),d=p.s/3.6*t;T+=t;D+=d;U+=d*Math.max(0,p.i)/100});
  $('programTime').textContent=mmss(T);
  $('programDistance').textContent=(D/1000).toFixed(2)+' km';
@@ -344,7 +350,7 @@ function saved(){
 function trainingSummary(steps){
  let duration=0,distance=0;
  steps.forEach(p=>{const t=sec(p.d);duration+=t;distance+=(+p.s||0)/3.6*t});
- return [String(steps.length),mmss(duration),(distance/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km']
+ return [String(steps.length),mmss(duration),(distance/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0km']
 }
 function renderTrainingList(){
  const list=$('trainingList'),query=$('trainingSearch').value.trim().toLocaleLowerCase('fr');
@@ -389,7 +395,9 @@ $('save').onclick=()=>{
  const n=$('name').value.trim();if(!n){$('importStatus').textContent='Donnez un nom à la séance avant de l’enregistrer.';return}
  lib[n]=structuredClone(prog);store('lib',lib);saved();$('trainingSelect').value=n;$('deleteTraining').disabled=false;renderTrainingList();
 };
+$('name').oninput=()=>{$('exportStatus').textContent=''};
 $('exportXml').onclick=()=>{
+ $('importStatus').textContent='';
  const title=$('name').value.trim()||'Séance',invalidXml=/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
  if(invalidXml.test(title)){ $('exportStatus').textContent='Le nom de la séance contient un caractère interdit en XML.';return }
  if(!prog.length){$('exportStatus').textContent='Ajoutez au moins une étape avant l’export.';return}
@@ -413,6 +421,7 @@ $('exportXml').onclick=()=>{
 };
 $('xmlFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
+ $('exportStatus').textContent='';
  try{
   const doc=new DOMParser().parseFromString(await file.text(),'application/xml');
   if(doc.querySelector('parsererror'))throw Error('Le fichier XML est mal formé.');

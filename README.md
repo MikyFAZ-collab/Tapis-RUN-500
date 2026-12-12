@@ -11,8 +11,8 @@ Le shell de l’application est mis en cache pour permettre son ouverture hors l
 
 ## Export et import des séances
 
-Dans la création de séance, **Exporter la séance en XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer un fichier XML** ; il conserve le nom de la séance et les noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
+Dans **Choisir une séance**, **Exporter XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer XML** ; il conserve le nom de la séance et les noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
 
 ## Versions
 
-La version actuelle est la 1.14. La [version 1.13](./index.v1.13.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
+La version actuelle est la 1.15. La [version 1.14](./index.v1.14.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
