@@ -13,7 +13,7 @@
 :root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a73;--acc:#d6f23c;--line:#c5d1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101c22;--card:#1a2b33;--ink:#eef5f7;--mut:#9bb0b9;--line:#31474f}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#101c22;--card:#1a2b33;--ink:#eef5f7;--mut:#9bb0b9;--line:#31474f}
-:root{--speed:#137ea5;--grade:#91ad12;--play:#e34f4f}
+:root{--hr:#e3263f;--speed:#137ea5;--grade:#91ad12;--play:#e34f4f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
 main{max-width:900px;margin:auto;padding:16px}h1{font-size:26px;margin:4px 0 12px}h2{font-size:19px;margin:0 0 8px}
 section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -36,6 +36,7 @@ svg{width:100%;height:110px;display:block}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:18px;height:4px;background:var(--speed);display:inline-block}
 .legend .grade-key{height:12px;background:var(--grade)}
+.legend .hr-key{background:var(--hr)}
 .legend .play-key{height:14px;width:3px;background:var(--play)}
 .run-options{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .run-options label{display:flex;align-items:center;gap:6px}
@@ -156,7 +157,7 @@ button:disabled{opacity:.45;cursor:default}
  .picker-footer{align-items:flex-start;flex-direction:column}
 }
 #run[hidden]{display:none}
-body.running,body.ending{--bg:#081424;--card:#101e32;--ink:#e7eefb;--mut:#b5c8e7;--line:#344965;--speed:#1db8e8;--grade:#93b94a;--play:#f33f60}
+body.running,body.ending{--bg:#081424;--card:#101e32;--ink:#e7eefb;--mut:#b5c8e7;--line:#344965;--speed:#1db8e8;--grade:#93b94a;--play:#f33f60;--hr:#ff3b3b}
 body.running main{max-width:1240px}
 body.running section{background:var(--card)}
 .run-timer h2{color:var(--ink);font-size:clamp(20px,2.4vw,32px)}
@@ -278,7 +279,7 @@ body.ending .end-actions{background:var(--card)}
 <div id="run" hidden>
  <section class="run-timer"><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
  <section class="run-plot-card"><h2>Profil de la séance</h2><div id="runPlot" class="run-plot"></div>
-  <div class="legend"><span><i></i>Vitesse (km/h)</span><span><i class="grade-key"></i>Pente (%)</span><span><i class="play-key"></i>Vous êtes ici</span></div></section>
+  <div class="legend"><span><i></i>Vitesse (km/h)</span><span><i class="grade-key"></i>Pente (%)</span><span><i class="hr-key"></i>FC (bpm)</span><span><i class="play-key"></i>Vous êtes ici</span></div></section>
  <section class="run-values current-values" aria-label="Étape actuelle">
   <div class="run-value-grid">
    <div class="run-value"><span>Vitesse (km/h)</span><strong id="spd"></strong><small id="pace"></small></div>
@@ -612,11 +613,28 @@ function buildRunPlot(){
   <line x1="${left}" y1="${top}" x2="${left}" y2="${base}" stroke="var(--speed)" vector-effect="non-scaling-stroke"/>
   <line x1="${left+width}" y1="${top}" x2="${left+width}" y2="${base}" stroke="var(--grade)" vector-effect="non-scaling-stroke"/>
   ${bars}<path d="${path}" fill="none" stroke="var(--speed)" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+  <text x="${left+width/2}" y="22" text-anchor="middle" fill="var(--hr)" font-weight="700">FC (bpm)</text>
+  <g id="runHrScale" fill="var(--hr)"></g>
+  <path id="runHr" d="" fill="none" stroke="var(--hr)" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
   <line id="runCursor" x1="${left}" y1="${top}" x2="${left}" y2="${base}" stroke="var(--play)" stroke-width="3" vector-effect="non-scaling-stroke"/>
  </svg>`;
  updateRunCursor(total,left,width);
 }
+function updateRunHeartRate(total,left=75,width=850,top=40,base=325){
+ const pts=S.pts.filter(p=>!p.paused&&p.hr),current=freshHeartRate();
+ const peak=Math.max(200,...pts.map(p=>p.hr),current||0),maxHr=Math.ceil(peak/20)*20,minHr=60,height=base-top;
+ const y=hr=>base-(Math.max(minHr,hr)-minHr)/(maxHr-minHr)*height;
+ let path='',previous=null;
+ S.pts.forEach(p=>{
+  if(p.paused||!p.hr){previous=null;return}
+  const x=left+Math.min(p.elapsed,total)/total*width;
+  path+=`${previous===null?'M':'L'}${x.toFixed(1)} ${y(p.hr).toFixed(1)} `;previous=p
+ });
+ $('runHr').setAttribute('d',path.trim());
+ $('runHrScale').innerHTML=[0,1,2].map(i=>{const hr=minHr+(maxHr-minHr)*i/2;return `<text x="${left+8}" y="${y(hr)-5}" font-size="13">${Math.round(hr)}</text>`}).join('')
+}
 function updateRunCursor(total,left=75,width=850){
+ updateRunHeartRate(total,left,width);
  const elapsed=S.q.slice(0,S.k).reduce((t,p)=>t+p.t,0)+S.el,x=left+Math.min(elapsed,total)/total*width;
  $('runCursor').setAttribute('x1',x);$('runCursor').setAttribute('x2',x);
 }
