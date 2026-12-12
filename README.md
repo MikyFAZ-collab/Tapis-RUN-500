@@ -9,6 +9,12 @@ Sur la tablette Honor Pad 10, ouvrez cette adresse dans Chrome, puis choisissez 
 
 Le shell de l’application est mis en cache pour permettre son ouverture hors ligne. Les fonctions Bluetooth nécessitent toutefois une connexion avec les appareils et un navigateur qui les prend en charge.
 
+## Connexion au tapis
+
+Sélectionnez le tapis une première fois avec **Connecter le tapis** et autorisez son accès Bluetooth. Aux démarrages suivants, l'application tente de retrouver ce tapis autorisé et réessaie toutes les 10 secondes jusqu'à la connexion. La sélection manuelle reste disponible. Si l'autorisation a été supprimée, sélectionnez à nouveau le tapis.
+
+La reconnexion automatique nécessite un navigateur compatible avec `Bluetooth.getDevices()` et le stockage local ; sinon, utilisez le bouton de connexion. Les navigateurs peuvent suspendre ou ralentir les tentatives lorsque l'application est en arrière-plan.
+
 ## Export et import des séances
 
 Dans **Choisir une séance**, **Exporter XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer XML** ; il conserve le nom de la séance et les noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
