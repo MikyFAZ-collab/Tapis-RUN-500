@@ -68,7 +68,6 @@ svg{width:100%;height:110px;display:block}
 .result-metrics .metric{background:#203640;border-radius:12px;padding:12px 8px;min-height:88px}
 .result-metrics .metric span{color:#b8cbd2;font-size:clamp(13px,1.3vw,17px)}
 .result-metrics .metric strong{font-size:clamp(24px,3vw,38px);white-space:normal}
-.result-metrics .metric-pair strong{font-size:clamp(15px,2vw,28px)}
 .result-chart h3{margin:12px 0 4px;font-size:18px}
 .preview-card{background:var(--card);color:var(--ink);border-radius:12px;padding:14px;--plot-speed:#00698e;--plot-elevation:#596f00;--plot-grade:#36742e;--plot-heart:#bd2543;--plot-grid:var(--line);--plot-axis:var(--mut);--plot-text:var(--ink)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .preview-card{--plot-speed:#1db8e8;--plot-elevation:#b4e540;--plot-grade:#93b94a;--plot-heart:#f33f60}}
@@ -120,6 +119,10 @@ svg{width:100%;height:110px;display:block}
 .training-card-meta strong{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
 .program-actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 .program-actions label input{width:min(100%,240px)}
+.program-editor summary{cursor:pointer;font-size:19px;font-weight:700}
+.program-editor[open] summary{margin-bottom:12px}
+.program-editor h3{font-size:18px;margin:18px 0 8px}
+#start{width:100%;font-size:22px;margin-bottom:12px}
 .editor-status{margin:8px 0 0;color:var(--mut);font-size:14px}
 .picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .picker-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -248,14 +251,15 @@ body.ending .end-actions{background:var(--card)}
    </div>
   </div>
  </div></section>
+ <button class="go" id="start" disabled>Démarrer la séance</button>
  <div id="programEditor" hidden>
- <section><h2>Programme</h2><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
-  <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button></section>
- <section><h2>Ajouter des intervalles</h2><div class="flex">
+ <section><details class="program-editor"><summary>Programme</summary><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
+  <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button>
+ <h3>Ajouter des intervalles</h3><div class="flex">
   <label>Répétitions<input id="n" type="number" value="6"></label>
   <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
   <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
-  <button id="rep">Ajouter</button></div></section>
+  <button id="rep">Ajouter</button></div></details></section>
  <section><div class="program-actions"><label>Nom de la séance<input id="name"></label><button id="save">Enregistrer la séance</button></div><p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p></section>
  </div>
  <section><h2>Consignes de séance</h2><div class="run-options">
@@ -266,7 +270,6 @@ body.ending .end-actions{background:var(--card)}
  </div></section>
  <section><label><span><input id="gps" type="checkbox" checked style="min-height:0"> Ajouter une piste virtuelle de 400 m (aide Strava à garder le dénivelé)</span></label>
   <label>Position de la piste · Stade Jouhanisson, Le Quesnoy (latitude, longitude)<input id="pos" value="50.24522, 3.64779" style="width:260px"></label></section>
- <button class="go" id="start" style="width:100%;font-size:22px" disabled>Démarrer la séance</button>
 </div>
 <div id="run" hidden>
  <section class="run-timer"><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
@@ -305,8 +308,8 @@ body.ending .end-actions{background:var(--card)}
    <div class="metric"><span>Odomètre total</span><strong id="resultDistance"></strong></div>
    <div class="metric"><span>Dénivelé cumulé</span><strong id="resultElevation"></strong></div>
    <div class="metric"><span>Allure moyenne</span><strong id="resultAvgPace"></strong></div>
-   <div class="metric metric-pair"><span>FC moyenne / max.</span><strong id="resultHeartRate"></strong></div>
-   <div class="metric metric-pair"><span>Allure moyenne / max. (la plus rapide)</span><strong id="resultPaceAverageMax"></strong></div>
+   <div class="metric"><span>FC moyenne</span><strong id="resultAvgHeartRate"></strong></div>
+   <div class="metric"><span>FC max.</span><strong id="resultMaxHeartRate"></strong></div>
   </div>
   <div class="result-chart"><h3>Profil de la séance</h3><label class="hr-toggle"><input id="showHr" type="checkbox"> Afficher la fréquence cardiaque</label><div id="resultPlot"></div>
    <div class="result-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="heartLegend" hidden><i class="heart-key"></i>Fréquence cardiaque (bpm)</span></div>
@@ -774,10 +777,9 @@ function drawPreviewPlot(){
 document.querySelector('#showHr').onchange=()=>{if(result)drawResultPlot(result)};
 function showEnd(){
  view('end');$('msg').textContent='';
- const pts=resultPoints(result),speeds=pts.filter(p=>!p.paused).map(p=>p.speed).filter(v=>v>0);
+ const pts=resultPoints(result);
  const heartRates=pts.filter(p=>!p.paused&&p.heartRate!==null).map(p=>p.heartRate);
  const averagePace=result.D>0?result.T/(result.D/1000):0;
- const fastestPace=speeds.length?Math.min(...speeds.map(v=>1000/(v/3.6))):0;
  const averageHeartRate=heartRates.length?Math.round(heartRates.reduce((sum,value)=>sum+value,0)/heartRates.length):null;
  const maxHeartRate=heartRates.length?Math.max(...heartRates):null;
  $('resultName').textContent=`${result.name||'Séance'} · ${new Date(result.t0).toLocaleDateString('fr-FR')}`;
@@ -785,8 +787,8 @@ function showEnd(){
  $('resultDistance').textContent=(result.D/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
  $('resultElevation').textContent=Math.round(result.U)+' m';
  $('resultAvgPace').textContent=averagePace?mmss(averagePace)+' /km':'—';
- $('resultHeartRate').textContent=averageHeartRate===null?'—':`${averageHeartRate} / ${maxHeartRate} bpm`;
- $('resultPaceAverageMax').textContent=averagePace&&fastestPace?`${mmss(averagePace)} / ${mmss(fastestPace)} /km`:'—';
+ $('resultAvgHeartRate').textContent=averageHeartRate===null?'—':`${averageHeartRate} bpm`;
+ $('resultMaxHeartRate').textContent=maxHeartRate===null?'—':`${maxHeartRate} bpm`;
  drawResultPlot(result)
 }
 $('back').onclick=()=>view('edit');
