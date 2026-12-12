@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v2.0</title>
+<title>Fractionné tapis v2.01</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -148,6 +148,9 @@ svg{width:100%;height:110px;display:block}
 .connection-device{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;min-width:0}
 .connection-device p{margin:0;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
 .connection-device button{min-height:38px;padding:6px 10px;font-size:13px}
+.connection-device .connection-dot{width:30px;min-width:30px;padding:0;border:0;background:transparent;display:grid;place-items:center}
+.connection-dot::after{content:"";width:14px;height:14px;border-radius:50%;background:#df3448;box-shadow:0 0 0 2px rgba(223,52,72,.17)}
+.connection-dot.connected::after{background:#218b50;box-shadow:0 0 0 2px rgba(33,139,80,.17)}
 .connection-auto{display:flex;align-items:center;gap:6px;margin-left:auto}
 .connection-auto input{width:auto;min-height:0}
 .preview-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -302,14 +305,14 @@ body.history-detail #history{--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a7
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v2.0</small></h1>
+<h1>Fractionné Run500 <small>v2.01</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <div id="dashboard">
   <section class="connection-bar" aria-label="Connexions">
    <h2>Connexions</h2>
-   <div class="connection-device"><button id="bt">Connecter le tapis</button><p id="bts" role="status">Tapis non connecté</p></div>
-   <div class="connection-device"><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></div>
+   <div class="connection-device"><button id="bt">Connecter le tapis</button><button id="btIndicator" class="connection-dot" aria-label="État du tapis : Tapis non connecté" title="Tapis non connecté"></button><p id="bts" class="visually-hidden" role="status">Tapis non connecté</p></div>
+   <div class="connection-device"><button id="hrConnect">Connecter le capteur cardio</button><button id="hrIndicator" class="connection-dot" aria-label="État du capteur cardio : Capteur cardio non connecté" title="Capteur cardio non connecté"></button><p id="hrStatus" class="visually-hidden" role="status">Capteur cardio non connecté</p></div>
    <label class="connection-auto"><input id="ctl" type="checkbox" checked> Régler le tapis automatiquement</label>
   </section>
   <div class="dashboard-grid">
@@ -686,7 +689,17 @@ $('xmlFile').onchange=async e=>{
 let cp=null,M=null,Q=Promise.resolve();
 let treadmillDevice=null,treadmillData=null,treadmillRetry=null,treadmillRetryAction=null,treadmillBusy=false,treadmillStorageWarning='';
 let hrDevice=null,hrBpm=null,hrAt=0;
-const status=t=>$('bts').textContent=t;
+function connectionStatus(statusId,indicatorId,label,text,connected){
+ $(statusId).textContent=text;
+ const indicator=$(indicatorId);
+ indicator.classList.toggle('connected',!!connected);
+ indicator.title=text;
+ indicator.setAttribute('aria-label',`${label} : ${text}`)
+}
+const status=t=>connectionStatus('bts','btIndicator','État du tapis',t,treadmillData&&treadmillDevice?.gatt.connected);
+const heartStatus=t=>connectionStatus('hrStatus','hrIndicator','État du capteur cardio',t,hrDevice?.gatt.connected);
+$('btIndicator').onclick=()=>alert($('bts').textContent);
+$('hrIndicator').onclick=()=>alert($('hrStatus').textContent);
 const cmd=bytes=>{const target=cp;if(!target)return;Q=Q.then(()=>{if(cp===target)return target.writeValueWithResponse(new Uint8Array(bytes))}).catch(()=>status('Le tapis a refusé une commande : réglez-le à la main.'))};
 function send(){if(!cp||!S||!$('ctl').checked)return;const p=S.q[S.k],v=Math.round(p.s*100),i=Math.round(p.i*10);if(v>0)cmd([2,v&255,v>>8]);cmd([3,i&255,(i>>8)&255])}
 function stopTreadmill(){
@@ -784,26 +797,26 @@ function heartRateData(e){
  const data=e.target.value,flags=data.getUint8(0),bpm=flags&1?data.getUint16(1,true):data.getUint8(1);
  if(!bpm)return;
  hrBpm=bpm;hrAt=Date.now();
- $('hrStatus').textContent=`Connectée · ${bpm} bpm`;
+ heartStatus(`Connecté · ${bpm} bpm`);
  if(S)draw()
 }
 function freshHeartRate(){return hrBpm&&Date.now()-hrAt<5000?hrBpm:null}
 $('hrConnect').onclick=async()=>{
  if(hrDevice?.gatt.connected){hrDevice.gatt.disconnect();return}
- if(!navigator.bluetooth){$('hrStatus').textContent='Bluetooth indisponible : ouvrez la page dans Chrome, en HTTPS.';return}
+ if(!navigator.bluetooth){heartStatus('Bluetooth indisponible : ouvrez la page dans Chrome, en HTTPS.');return}
  try{
-  $('hrStatus').textContent='Recherche de la ceinture…';
+  heartStatus('Recherche du capteur cardio…');
   const device=await navigator.bluetooth.requestDevice({filters:[{services:[0x180d]}]});
   const service=await(await device.gatt.connect()).getPrimaryService(0x180d);
   const characteristic=await service.getCharacteristic(0x2a37);
   characteristic.addEventListener('characteristicvaluechanged',heartRateData);
   device.addEventListener('gattserverdisconnected',()=>{
-   hrDevice=null;hrBpm=null;hrAt=0;$('hrConnect').textContent='Connecter la ceinture Garmin HRM';
-   $('hrStatus').textContent='Ceinture cardio déconnectée';if(S)draw()
+   hrDevice=null;hrBpm=null;hrAt=0;$('hrConnect').textContent='Connecter le capteur cardio';
+   heartStatus('Capteur cardio déconnecté');if(S)draw()
   });
   await characteristic.startNotifications();hrDevice=device;
-  $('hrConnect').textContent='Déconnecter la ceinture';$('hrStatus').textContent=`Connectée · ${device.name||'Garmin HRM'}`
- }catch(e){hrDevice=null;$('hrStatus').textContent=`Connexion impossible : ${e.message}`}
+  $('hrConnect').textContent='Déconnecter le capteur cardio';heartStatus(`Connecté · ${device.name||'capteur cardio'}`)
+ }catch(e){hrDevice=null;heartStatus(`Connexion impossible : ${e.message}`)}
 };
 let S=null,timer,ac,lock;
 function speakSegment(p,prefix='Prochain segment'){
