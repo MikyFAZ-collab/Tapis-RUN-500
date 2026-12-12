@@ -1,4 +1,4 @@
-const CACHE_NAME = 'run500-pwa-v2';
+const CACHE_NAME = 'run500-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,14 +32,19 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const appPath = new URL('./', self.location).pathname;
+    const cacheKey = url.pathname === appPath || url.pathname === `${appPath}index.html`
+      ? './index.html' : request;
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, copy)));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(cacheKey))
     );
     return;
   }
