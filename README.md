@@ -17,17 +17,25 @@ La reconnexion automatique nécessite un navigateur compatible avec `Bluetooth.g
 
 ## Export et import des séances
 
-Dans **Choisir une séance**, **Exporter XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer XML** ; il conserve le nom de la séance et les noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
+Dans **Choisir une séance**, **Exporter XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer XML** ; il conserve le nom de la séance ainsi que les types, noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
 
 ## Gérer les séances
 
 Choisissez une séance enregistrée ou utilisez **Nouvelle séance** : un échauffement de 5 minutes à 10 km/h, sans pente, est ajouté automatiquement. Nommez la séance dans **Séance en cours**, modifiez les étapes si besoin et enregistrez. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
+
+Chaque étape possède un type : **Échauffement**, **Effort**, **Récupération** ou **Retour au calme**. Les noms connus des anciennes séances et des fichiers XML sont reconnus automatiquement. Les autres étapes sont indiquées « À classer » : choisissez leur type avant de démarrer et enregistrez la séance pour conserver ce classement.
 
 Pendant la course, la fréquence cardiaque se trace en rouge en temps réel sur le profil de la séance. Son échelle s'adapte aux valeurs enregistrées ; la barre blanche indique la position dans la séance.
 
 Le panneau **Programme** est replié par défaut et s'ouvre lors de la création d'une séance ; dépliez-le pour modifier les étapes ou ajouter des intervalles. Le bouton de démarrage se trouve sous la visualisation de la séance. Les annonces vocales sont programmées 10 secondes avant le prochain segment par défaut.
 
 Un brouillon non enregistré est restauré automatiquement au démarrage. Les modifications du programme doivent être enregistrées pour mettre à jour la séance dans la bibliothèque.
+
+## Historique et bilan des efforts
+
+Chaque séance terminée est enregistrée dans l'historique de cet appareil, sans synchronisation entre appareils. Les performances affichées en fin de séance et dans l'historique concernent uniquement les étapes **Effort** : durée et distance réalisées, allure et vitesse moyennes, fréquence cardiaque moyenne et maximale. La vitesse peut être estimée si le tapis ne transmet pas de mesure ; les valeurs cardiaques absentes sont indiquées par « — ». Le graphique et l'export TCX conservent la séance complète.
+
+Seule la dernière séance de l'ancienne version peut être récupérée : les types de ses étapes n'ayant pas été enregistrés, son bilan par effort est indisponible. Si l'enregistrement de l'historique échoue, réessayez depuis la synthèse avant de démarrer une autre séance. L'historique est perdu si les données du navigateur sont effacées.
 
 ## Versions
 

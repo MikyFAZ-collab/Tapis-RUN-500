@@ -23,7 +23,8 @@ section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12p
 .connection-section label input{width:auto;min-height:0}
 button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:46px}
 button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#14262e;border-color:var(--acc)}
-.row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 176px;gap:6px;margin-bottom:6px}.row input{width:100%;min-width:0}
+.row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 176px;gap:6px;margin-bottom:6px}.row input,.row select{width:100%;min-width:0}
+.row select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 6px;min-height:46px}
 .row-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .row-actions button{min-width:0;min-height:44px;padding:4px;font-size:16px}
 .row-actions button:disabled{opacity:.4;cursor:default}
@@ -129,6 +130,21 @@ svg{width:100%;height:110px;display:block}
 .program-editor h3{font-size:18px;margin:18px 0 8px}
 #start{width:100%;font-size:22px;margin-bottom:12px}
 .editor-status{margin:8px 0 0;color:var(--mut);font-size:14px}
+.classification-status{color:var(--mut);margin:0 0 10px;font-size:14px}
+.classification-status:empty{display:none}
+.history-list{display:grid;gap:8px}
+.history-card{width:100%;text-align:left;background:var(--bg);padding:12px}
+.history-card[aria-pressed=true]{border:2px solid var(--speed);padding:11px;background:color-mix(in srgb,var(--speed) 10%,var(--card))}
+.history-card strong,.history-card span{display:block}
+.history-card span{font-size:14px;color:var(--mut);margin-top:4px}
+.history-card small{display:block;font-size:14px;margin-top:8px;font-weight:500}
+.history-status{color:var(--mut);font-size:14px}
+.effort-table-wrap{overflow-x:auto}
+.effort-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.effort-table th,.effort-table td{padding:9px 8px;text-align:right;border-bottom:1px solid #49616b;white-space:nowrap}
+.effort-table th:first-child,.effort-table td:first-child{text-align:left}
+.effort-table th{color:#b8cbd2;font-size:13px}
+.effort-note{font-size:14px;color:#b8cbd2}
 .picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .picker-actions{display:flex;flex-wrap:wrap;gap:8px}
 #importStatus{font-size:14px;color:var(--mut)}
@@ -144,8 +160,10 @@ button:disabled{opacity:.45;cursor:default}
  .result-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .picker-search{flex-basis:100%}
  .picker-import,.picker-export{flex:1 1 auto}
- .row{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 92px;gap:4px}
- .row-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .row{grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr));gap:4px}
+ .row.head span:last-child{display:none}
+ .row select{font-size:14px}
+ .row-actions{grid-column:1/-1;grid-template-columns:repeat(4,44px);justify-content:end}
  .row-actions button{min-height:40px;padding:2px}
 }
 @media(max-width:420px){
@@ -190,6 +208,12 @@ body.ending .result-metrics .metric{background:#20324d}
 body.ending .result-chart{background:#0b192c;border-radius:12px;padding:14px}
 body.ending .hr-toggle{color:var(--mut)}
 body.ending .end-actions{background:var(--card)}
+body.history-detail #history{--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a73;--line:#c5d1d6;--speed:#137ea5;color:var(--ink)}
+@media(min-width:900px){
+ body.history-detail main{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);align-items:start;gap:12px;max-width:1450px}
+ body.history-detail main>h1,body.history-detail main>#installApp{grid-column:1/-1}
+}
+@media(max-width:899px){body.history-detail #history{display:none}}
 .result-legend i{background:#1db8e8}
 .result-legend .elevation-key{background:#b4e540}
 .result-legend .heart-key{background:#f33f60}
@@ -227,6 +251,7 @@ body.ending .end-actions{background:var(--card)}
 <div id="edit">
  <section class="connection-section"><button id="bt">Connecter le tapis</button><p id="bts" role="status">Tapis non connecté</p><label><input id="ctl" type="checkbox" checked> Régler le tapis automatiquement</label></section>
  <section class="connection-section"><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
+ <section><div class="picker-heading"><h2>Historique des séances</h2><button id="openHistory">Voir l’historique</button></div><p class="history-status">Retrouve tes séances et les performances de tes efforts sur cet appareil.</p></section>
  <section class="picker-section">
   <div class="picker-heading"><h2>Choisir une séance</h2><span class="picker-count" id="trainingCount"></span></div>
   <div class="picker-toolbar">
@@ -258,9 +283,10 @@ body.ending .end-actions{background:var(--card)}
   </div>
  </div></section>
  <button class="go" id="start" disabled>Démarrer la séance</button>
+ <p id="classificationStatus" class="classification-status" role="status"></p>
  <div id="programEditor" hidden>
  <section><h2>Séance en cours</h2><div class="program-actions"><label>Nom de la séance<input id="name" placeholder="Donnez un nom à votre séance"></label><button id="save">Enregistrer la séance</button></div><p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p></section>
- <section><details class="program-editor"><summary>Programme</summary><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
+ <section><details class="program-editor"><summary>Programme</summary><p class="classification-status">Choisissez le type de chaque étape. Enregistrez la séance pour conserver vos modifications.</p><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
   <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button>
  <h3>Ajouter des intervalles</h3><div class="flex">
   <label>Répétitions<input id="n" type="number" value="6"></label>
@@ -276,6 +302,15 @@ body.ending .end-actions{background:var(--card)}
  </div></section>
  <section><label><span><input id="gps" type="checkbox" checked style="min-height:0"> Ajouter une piste virtuelle de 400 m (aide Strava à garder le dénivelé)</span></label>
   <label>Position de la piste · Stade Jouhanisson, Le Quesnoy (latitude, longitude)<input id="pos" value="50.24522, 3.64779" style="width:260px"></label></section>
+</div>
+<div id="history" hidden>
+ <section class="picker-section">
+  <div class="picker-heading"><h2>Historique des séances</h2><span class="picker-count" id="historyCount"></span></div>
+  <p class="history-status">Séances enregistrées sur cet appareil. Les performances affichées concernent uniquement les efforts.</p>
+  <p id="historyStatus" class="history-status" role="status" aria-live="polite"></p>
+  <div id="historyList" class="history-list"></div>
+  <button id="historyBack">Retour au programme</button>
+ </section>
 </div>
 <div id="run" hidden>
  <section class="run-timer"><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
@@ -309,14 +344,20 @@ body.ending .end-actions{background:var(--card)}
 <div id="end" hidden>
  <section class="end-card" id="endCard">
   <div class="end-heading"><h2>Séance terminée</h2><p id="resultName"></p></div>
+  <h3>Performances des efforts</h3>
   <div class="metrics result-metrics">
-   <div class="metric"><span>Temps total</span><strong id="resultTime"></strong></div>
-   <div class="metric"><span>Odomètre total</span><strong id="resultDistance"></strong></div>
-   <div class="metric"><span>Dénivelé cumulé</span><strong id="resultElevation"></strong></div>
+   <div class="metric"><span>Temps d’effort</span><strong id="resultTime"></strong></div>
+   <div class="metric"><span>Distance d’effort</span><strong id="resultDistance"></strong></div>
    <div class="metric"><span>Allure moyenne</span><strong id="resultAvgPace"></strong></div>
    <div class="metric"><span>FC moyenne</span><strong id="resultAvgHeartRate"></strong></div>
    <div class="metric"><span>FC max.</span><strong id="resultMaxHeartRate"></strong></div>
   </div>
+  <h3>Bilan par effort</h3>
+  <p id="effortStatus" class="effort-note" role="status"></p>
+  <div class="effort-table-wrap"><table class="effort-table" id="effortTable" hidden>
+   <thead><tr><th>Étape</th><th>Durée</th><th>Distance</th><th>Vitesse moy.</th><th>FC moy.</th><th>FC max.</th></tr></thead>
+   <tbody id="effortRows"></tbody>
+  </table></div>
   <div class="result-chart"><h3>Profil de la séance</h3><label class="hr-toggle"><input id="showHr" type="checkbox"> Afficher la fréquence cardiaque</label><div id="resultPlot"></div>
    <div class="result-legend"><span><i></i>Vitesse (km/h)</span><span><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="heartLegend" hidden><i class="heart-key"></i>Fréquence cardiaque (bpm)</span></div>
    <p id="heartPlotStatus" role="status" style="text-align:center"></p>
@@ -324,18 +365,28 @@ body.ending .end-actions{background:var(--card)}
  </section>
  <section class="end-actions"><div class="flex">
   <button class="go" id="dl">Télécharger le fichier TCX</button> <button id="back">Retour au programme</button>
- </div><p id="msg" role="status"></p>
+ </div><p id="msg" role="status"></p><p id="historySaveStatus" role="status" aria-live="polite"></p><button id="retryHistory" hidden>Réessayer l’enregistrement dans l’historique</button>
   <ol><li>Garmin : connect.garmin.com, « Importer des données ».</li><li>Strava : strava.com/upload/select.</li></ol></section>
 </div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const sec=t=>{const p=String(t).replace(',','.').split(':').map(Number);return Math.max(0,Math.round(p.length>1?p[0]*60+p[1]:p[0]*60))||0};
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const pace=v=>v>0?mmss(Math.round(3600/v))+' /km':'arrêt';
-const mk=(name,d,s,i)=>({name,d,s:+s,i:+i});
+const stepTypes={warmup:'Échauffement',effort:'Effort',recovery:'Récupération',cooldown:'Retour au calme'};
+function inferStepType(name){
+ const text=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ if(/^echauffement(?:\s+\d+)?$/.test(text))return 'warmup';
+ if(/^(?:effort|course rapide)(?:\s+\d+)?$/.test(text))return 'effort';
+ if(/^(?:recup|recuperation)(?:\s+\d+)?$/.test(text))return 'recovery';
+ if(/^retour au calme(?:\s+\d+)?$/.test(text))return 'cooldown';
+ return null
+}
+const stepType=step=>Object.hasOwn(stepTypes,step.type)?step.type:step.type==null?inferStepType(step.name):null;
+const normalizeSteps=steps=>structuredClone(steps).map(step=>({...step,type:stepType(step)}));
+const mk=(name,d,s,i)=>({name,d,s:+s,i:+i,type:inferStepType(name)});
 let prog=[],editing=false,selectedName=null,baseline='';
 let lib=Object.assign(Object.create(null),load('lib',{}));
 const legacyDraft=load('prog',null);
@@ -356,14 +407,18 @@ function mayLeaveEditor(){
  return true
 }
 function beginEditor(steps,name,source){
- editing=true;selectedName=source;prog=structuredClone(steps);$('name').value=name;
+ editing=true;selectedName=source;prog=normalizeSteps(steps);$('name').value=name;
  $('programEditor').hidden=false;$('editorStatus').textContent='';$('importStatus').textContent='';
  baseline=snapshot();rows(false);saved();persistDraft()
 }
 function rows(saveDraft=true){
  $('rows').innerHTML='';
  prog.forEach((st,k)=>{const r=document.createElement('div');r.className='row';
-  ['name','d','s','i'].forEach(f=>{const e=document.createElement('input');e.value=st[f];e.setAttribute('aria-label',f);
+  const type=document.createElement('select');type.setAttribute('aria-label',`Type de l’étape ${k+1}`);
+  if(!stepType(st)){const option=document.createElement('option');option.value='';option.textContent=`À classer : ${st.name||'étape'}`;type.append(option)}
+  Object.entries(stepTypes).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;type.append(option)});
+  type.value=stepType(st)||'';type.onchange=()=>{st.type=type.value;st.name=stepTypes[st.type];rows()};r.append(type);
+  ['d','s','i'].forEach(f=>{const e=document.createElement('input');e.value=st[f];e.setAttribute('aria-label',f);
    if(f=='s'||f=='i'){e.type='number';e.step=f=='s'?0.1:0.5}
    e.onchange=()=>{st[f]=f=='s'||f=='i'?+e.value:e.value;sum();if(f=='s'||f=='i')e.value=st[f]};r.append(e)});
   const actions=document.createElement('div');actions.className='row-actions';
@@ -381,8 +436,10 @@ function sum(saveDraft=true){
  $('programDistance').textContent=(D/1000).toFixed(2)+' km';
  $('programElevation').textContent=`D+ ${Math.round(U)} m`;
  $('start').disabled=!editing||T===0;
+ const unclassified=prog.filter(p=>!stepType(p)).length;
+ $('classificationStatus').textContent=unclassified?`Choisissez le type de ${unclassified} étape${unclassified>1?'s':''} avant de démarrer.`:'';
  drawPreviewPlot()}
-$('add').onclick=()=>{prog.push(mk('Étape','2:00',10,1));rows()};
+$('add').onclick=()=>{prog.push(mk('Effort','2:00',10,1));rows()};
 $('clear').onclick=()=>{prog=[];rows()};
 $('rep').onclick=()=>{for(let k=1;k<=+$('n').value;k++)prog.push(mk('Effort '+k,$('ed').value,$('es').value,$('ei').value),mk('Récup '+k,$('rd').value,$('rs').value,$('ri').value));rows()};
 function saved(){
@@ -483,6 +540,7 @@ $('exportXml').onclick=()=>{
   const row=doc.createElement('row'),event=doc.createElement('textevent');
   const h=String(Math.floor(duration/3600)).padStart(2,'0'),m=String(Math.floor(duration%3600/60)).padStart(2,'0'),s=String(duration%60).padStart(2,'0');
   row.setAttribute('duration',`${h}:${m}:${s}`);row.setAttribute('speed',step.s);row.setAttribute('inclination',step.i);
+  if(stepType(step))row.setAttribute('type',stepType(step));
   event.setAttribute('message',name);row.append(event);doc.documentElement.append(row)
  }
  const xml='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(doc);
@@ -508,7 +566,9 @@ $('xmlFile').onchange=async e=>{
    if(!t||speedRaw===null||inclinationRaw===null||!Number.isFinite(speed)||speed<0||speed>16||!Number.isFinite(inclination)||inclination<0||inclination>10)
     throw Error(`Vitesse, pente ou durée hors limites à l’étape ${index+1}.`);
    const label=row.querySelector('textevent')?.getAttribute('message')??`Étape ${index+1}`;
-   return mk(label,mmss(t),speed,inclination)
+   const step=mk(label,mmss(t),speed,inclination),type=row.getAttribute('type');
+   if(type!==null)step.type=Object.hasOwn(stepTypes,type)?type:'unclassified';
+   return step
   });
   const name=(doc.documentElement.tagName==='run500-workout'?doc.documentElement.getAttribute('name')?.trim():'')||file.name.replace(/\.xml$/i,'').trim()||'Séance importée';
   if(!mayLeaveEditor())return;
@@ -662,7 +722,7 @@ function spokenDuration(seconds){
 function voicePause(paused){if('speechSynthesis'in window)paused?speechSynthesis.pause():speechSynthesis.resume()}
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(S&&!document.hidden)wake()});
-const view=v=>{['edit','run','end'].forEach(i=>$(i).hidden=i!=v);document.body.classList.toggle('running',v==='run');document.body.classList.toggle('ending',v==='end')};
+const view=v=>{['edit','history','run','end'].forEach(i=>$(i).hidden=i!=v);document.body.classList.remove('history-detail');document.body.classList.toggle('running',v==='run');document.body.classList.toggle('ending',v==='end')};
 function buildRunPlot(){
  const total=S.q.reduce((t,p)=>t+p.t,0),left=75,width=850,top=40,base=325,height=base-top;
  const maxSpeed=Math.max(16,Math.ceil(Math.max(...S.q.map(p=>p.s))/4)*4);
@@ -718,11 +778,18 @@ function updateRunCursor(total,left=75,width=850){
  $('runCursor').setAttribute('x1',x);$('runCursor').setAttribute('x2',x);
 }
 $('start').onclick=()=>{
+ if(pendingHistoryResult){result=pendingHistoryResult;resultFromHistory=false;showEnd();$('historySaveStatus').textContent='Enregistrez d’abord la séance précédente dans l’historique.';return}
+ const unclassified=prog.findIndex(p=>!stepType(p));
+ if(unclassified!==-1){
+  document.querySelector('.program-editor').open=true;
+  $('classificationStatus').textContent='Classez toutes les étapes avant de démarrer la séance.';
+  $('rows').children[unclassified].querySelector('select').focus();return
+ }
  const q=prog.map(p=>({...p,t:sec(p.d)})).filter(p=>p.t);if(!q.length)return;
  try{ac=new AudioContext()}catch{}
  S={q,k:0,el:0,T:0,D:0,U:0,last:Date.now(),t0:Date.now(),clock:Date.now(),paused:false,pts:[],laps:[],announcedNext:false,name:$('name').value.trim()||'Séance'};
  lap();point();buildRunPlot();view('run');wake();if($('voiceEnabled').checked)speakSegment(q[0],'Début');timer=setInterval(tick,250);draw()};
-function lap(){send();S.laps.push({start:S.clock,from:S.pts.length,T:0,D:0})}
+function lap(){send();S.laps.push({start:S.clock,from:S.pts.length,T:0,D:0,type:stepType(S.q[S.k])})}
 function point(){
  const measured=fresh(),speed=S.paused?0:(measured?.v??S.q[Math.min(S.k,S.q.length-1)].s)/3.6;
  S.pts.push({time:S.clock,elapsed:S.T,d:S.D,a:100+S.U,e:S.U,v:speed,hr:freshHeartRate(),paused:S.paused})
@@ -769,10 +836,89 @@ $('fullscreen').onclick=async()=>{
 };
 document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran'});
 $('stop').onclick=()=>{if($('stop').textContent!='Confirmer la fin'){$('stop').textContent='Confirmer la fin';setTimeout(()=>$('stop').textContent='Terminer la séance',3000);return}tick();if(S){point();finish()}};
-let result=load('result',null);
+let result=load('result',null),resultFromHistory=false,pendingHistoryResult=null;
 function finish(){clearInterval(timer);voicePause(true);if('speechSynthesis'in window)speechSynthesis.cancel();try{lock?.release()}catch{}
  stopTreadmill();
- result={name:S.name,t0:S.t0,T:S.T,D:S.D,U:S.U,pts:S.pts,laps:S.laps,gps:$('gps').checked,pos:$('pos').value};S=null;store('result',result);showEnd()}
+ result={id:crypto.randomUUID(),name:S.name,t0:S.t0,T:S.T,D:S.D,U:S.U,pts:S.pts,laps:S.laps,gps:$('gps').checked,pos:$('pos').value};S=null;
+ resultFromHistory=false;pendingHistoryResult=result;showEnd();savePendingHistory()}
+function openHistoryDb(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('run500-history',1);
+  request.onupgradeneeded=()=>request.result.createObjectStore('sessions',{keyPath:'id'});
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+  request.onblocked=()=>reject(new Error('La base est bloquée par un autre onglet.'));
+ })
+}
+async function historyOperation(mode,operation){
+ const db=await openHistoryDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('sessions',mode),request=operation(tx.objectStore('sessions'));
+  tx.oncomplete=()=>{db.close();resolve(request.result)};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error('Enregistrement annulé.'))}
+ })
+}
+async function migrateLastResult(){
+ const old=load('result',null);
+ if(!old||!Array.isArray(old.laps)||!Array.isArray(old.pts))return;
+ await historyOperation('readwrite',store=>store.put({...old,id:`legacy-${old.t0}`}));
+ localStorage.removeItem('result')
+}
+async function savePendingHistory(){
+ if(!pendingHistoryResult)return;
+ const session=pendingHistoryResult;
+ $('historySaveStatus').textContent='Enregistrement dans l’historique…';$('retryHistory').hidden=true;
+ try{
+  await historyOperation('readwrite',store=>store.put(session));
+  if(pendingHistoryResult===session)pendingHistoryResult=null;
+  $('historySaveStatus').textContent='Séance enregistrée dans l’historique de cet appareil.'
+ }catch(error){
+  $('historySaveStatus').textContent=`Impossible d’enregistrer la séance dans l’historique : ${error.message}. Réessayez avant de démarrer une autre séance et téléchargez le TCX avant de quitter.`;
+  $('retryHistory').hidden=false
+ }
+}
+$('retryHistory').onclick=savePendingHistory;
+function effortStats(session){
+ if(!Array.isArray(session.laps)||!session.laps.every(lap=>Object.hasOwn(lap,'type')))return null;
+ const efforts=[];
+ session.laps.forEach((lap,index)=>{
+  if(lap.type!=='effort'||!(lap.T>0))return;
+  const end=session.laps[index+1]?.from??session.pts.length;
+  const rates=session.pts.slice(lap.from,end).filter(p=>!p.paused&&Number.isFinite(p.hr)&&p.hr>0).map(p=>p.hr);
+  efforts.push({duration:lap.T,distance:lap.D,rates})
+ });
+ const duration=efforts.reduce((sum,e)=>sum+e.duration,0),distance=efforts.reduce((sum,e)=>sum+e.distance,0);
+ const rates=efforts.flatMap(e=>e.rates);
+ return {efforts,duration,distance,rates}
+}
+const formatDistance=d=>(d/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
+const averageRate=rates=>rates.length?`${Math.round(rates.reduce((a,b)=>a+b,0)/rates.length)} bpm`:'—';
+const maximumRate=rates=>rates.length?`${rates.reduce((max,value)=>Math.max(max,value),0)} bpm`:'—';
+async function showHistory(){
+ view('history');$('historyStatus').textContent='Chargement…';$('historyList').innerHTML='';$('historyCount').textContent='';
+ try{
+  await migrateLastResult();
+  const sessions=await historyOperation('readonly',store=>store.getAll());
+  sessions.sort((a,b)=>b.t0-a.t0);
+  $('historyCount').textContent=`${sessions.length} séance${sessions.length===1?'':'s'}`;
+  $('historyStatus').textContent=sessions.length?'':'Aucune séance terminée enregistrée sur cet appareil.';
+  sessions.forEach(session=>{
+   const stats=effortStats(session),card=document.createElement('button');card.className='history-card';
+   const title=document.createElement('strong'),date=document.createElement('span'),summary=document.createElement('small');
+   title.textContent=session.name||'Séance';date.textContent=new Date(session.t0).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+   summary.textContent=stats&&stats.efforts.length?`${stats.efforts.length} effort${stats.efforts.length===1?'':'s'} · ${mmss(stats.duration)} · ${formatDistance(stats.distance)} · FC moy. ${averageRate(stats.rates)}`:
+    stats?'Aucun effort enregistré':'Détail des efforts indisponible pour cette ancienne séance.';
+   card.setAttribute('aria-pressed','false');
+   card.append(title,date,summary);card.onclick=()=>{
+    $('historyList').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false'));
+    card.setAttribute('aria-pressed','true');result=session;resultFromHistory=true;showEnd()
+   };$('historyList').append(card)
+  })
+ }catch(error){$('historyStatus').textContent=`Impossible de charger l’historique : ${error.message}. Réessayez.`}
+}
+$('openHistory').onclick=showHistory;
+$('historyBack').onclick=()=>view('edit');
 function resultPoints(r){
  return (r.pts||[]).map(p=>({
   t:Number.isFinite(p.elapsed)?p.elapsed:Math.max(0,(p.time-r.t0)/1000),
@@ -869,21 +1015,33 @@ function drawPreviewPlot(){
 document.querySelector('#showHr').onchange=()=>{if(result)drawResultPlot(result)};
 function showEnd(){
  view('end');$('msg').textContent='';
- const pts=resultPoints(result);
- const heartRates=pts.filter(p=>!p.paused&&p.heartRate!==null).map(p=>p.heartRate);
- const averagePace=result.D>0?result.T/(result.D/1000):0;
- const averageHeartRate=heartRates.length?Math.round(heartRates.reduce((sum,value)=>sum+value,0)/heartRates.length):null;
- const maxHeartRate=heartRates.length?Math.max(...heartRates):null;
+ if(resultFromHistory){$('history').hidden=false;document.body.classList.add('history-detail')}
+ const stats=effortStats(result),hasEfforts=!!stats?.efforts.length;
+ const averagePace=hasEfforts&&stats.distance>0?stats.duration/(stats.distance/1000):0;
  $('resultName').textContent=`${result.name||'Séance'} · ${new Date(result.t0).toLocaleDateString('fr-FR')}`;
- $('resultTime').textContent=mmss(result.T);
- $('resultDistance').textContent=(result.D/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
- $('resultElevation').textContent=Math.round(result.U)+' m';
+ $('resultTime').textContent=hasEfforts?mmss(stats.duration):'—';
+ $('resultDistance').textContent=hasEfforts?formatDistance(stats.distance):'—';
  $('resultAvgPace').textContent=averagePace?mmss(averagePace)+' /km':'—';
- $('resultAvgHeartRate').textContent=averageHeartRate===null?'—':`${averageHeartRate} bpm`;
- $('resultMaxHeartRate').textContent=maxHeartRate===null?'—':`${maxHeartRate} bpm`;
+ $('resultAvgHeartRate').textContent=hasEfforts?averageRate(stats.rates):'—';
+ $('resultMaxHeartRate').textContent=hasEfforts?maximumRate(stats.rates):'—';
+ $('effortStatus').textContent=!stats?'Le type des étapes n’a pas été enregistré pour cette ancienne séance. Le bilan par effort est indisponible.':
+  !hasEfforts?'Aucun effort réalisé dans cette séance.':'Les valeurs affichées concernent uniquement les étapes Effort. La vitesse peut être estimée si le tapis ne transmet pas de mesure.';
+ $('effortTable').hidden=!hasEfforts;$('effortRows').innerHTML='';
+ if(hasEfforts)stats.efforts.forEach((effort,index)=>{
+  const row=document.createElement('tr');
+  [`Effort ${index+1}`,mmss(effort.duration),formatDistance(effort.distance),
+   `${(effort.distance/effort.duration*3.6).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})} km/h`,
+   averageRate(effort.rates),maximumRate(effort.rates)].forEach(value=>{
+    const cell=document.createElement('td');cell.textContent=value;row.append(cell)
+   });
+  $('effortRows').append(row)
+ });
+ $('back').textContent=resultFromHistory?'Retour à l’historique':'Retour au programme';
+ $('retryHistory').hidden=!pendingHistoryResult;
+ $('historySaveStatus').textContent=pendingHistoryResult?'Séance en attente d’enregistrement dans l’historique.':'';
  drawResultPlot(result)
 }
-$('back').onclick=()=>view('edit');
+$('back').onclick=()=>{if(resultFromHistory)showHistory();else view('edit')};
 function tcx(r){
  const iso=t=>new Date(t).toISOString(),[la,lo]=r.pos.split(',').map(Number),R=400/(2*Math.PI);
  const pos=d=>{if(!r.gps)return'';const a=d/R,y=(la||50.24522)+R*Math.sin(a)/111320,x=(lo||3.64779)+R*Math.cos(a)/(111320*Math.cos((la||50.24522)*Math.PI/180));return`<Position><LatitudeDegrees>${y.toFixed(7)}</LatitudeDegrees><LongitudeDegrees>${x.toFixed(7)}</LongitudeDegrees></Position>`};
@@ -895,8 +1053,8 @@ $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObject
 rows();saved();
 if(pendingDraft){
  const source=pendingDraft.selectedName&&Object.hasOwn(lib,pendingDraft.selectedName)?pendingDraft.selectedName:null;
- const savedSnapshot=source?JSON.stringify([source,lib[source]]):null;
- if(JSON.stringify([pendingDraft.name||'',pendingDraft.steps])!==savedSnapshot){
+ const savedSnapshot=source?JSON.stringify([source,normalizeSteps(lib[source])]):null;
+ if(JSON.stringify([pendingDraft.name||'',normalizeSteps(pendingDraft.steps)])!==savedSnapshot){
   const draft=structuredClone(pendingDraft);
   beginEditor(draft.steps,draft.name||'',source);
   baseline=savedSnapshot||JSON.stringify(['',[]]);
@@ -905,7 +1063,6 @@ if(pendingDraft){
 }
 startAutomaticTreadmill();
 if(!('speechSynthesis'in window)){$('voiceEnabled').checked=false;$('voiceEnabled').disabled=true;$('voiceStatus').textContent='Synthèse vocale non disponible sur ce navigateur.'}
-if(result){const b=document.createElement('button');b.textContent='Revoir la dernière séance';b.onclick=showEnd;$('edit').append(b)}
 
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{
