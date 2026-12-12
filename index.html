@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v1.16</title>
+<title>Fractionné tapis v2.0</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -129,6 +129,62 @@ svg{width:100%;height:110px;display:block}
 .program-editor[open] summary{margin-bottom:12px}
 .program-editor h3{font-size:18px;margin:18px 0 8px}
 #start{width:100%;font-size:22px;margin-bottom:12px}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px;align-items:stretch}
+.dashboard-grid>section{min-width:0}
+.dashboard-grid .training-grid{grid-template-columns:1fr}
+.dashboard-grid .training-card{min-height:0}
+.dashboard-grid .training-card-meta{flex-direction:row}
+.dashboard-grid .training-card-meta>span{flex-direction:row;gap:4px}
+.dashboard-grid .training-card-meta strong{font-size:12px}
+.dashboard-grid .picker-toolbar{margin-bottom:10px}
+.dashboard-grid .picker-heading{margin-bottom:10px}
+.dashboard-grid .picker-search{flex-basis:100%}
+.dashboard-grid .picker-footer{display:block}
+.dashboard-grid .picker-actions{margin-top:8px}
+.dashboard-grid #importStatus{display:block}
+.dashboard-grid #newTraining{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.connection-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.connection-bar h2{margin:0;color:var(--mut);font-size:14px}
+.connection-device{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.connection-device p{margin:0;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.connection-device button{min-height:38px;padding:6px 10px;font-size:13px}
+.connection-auto{display:flex;align-items:center;gap:6px;margin-left:auto}
+.connection-auto input{width:auto;min-height:0}
+.preview-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.preview-heading h2{font-size:20px;overflow-wrap:anywhere}
+.preview-heading p{margin:0;color:var(--mut);font-size:13px}
+.preview-badge{background:var(--bg);color:var(--mut);border-radius:20px;padding:5px 10px;font-size:12px;white-space:nowrap}
+.dashboard-preview .preview-card{padding:10px 0}
+.dashboard-preview .preview-card svg{max-height:300px}
+.dashboard-preview .program-summary .metric{background:var(--bg);border-radius:10px}
+.preview-actions{display:flex;gap:8px}
+.preview-actions #start{flex:1;margin:0;font-size:18px}
+.preview-actions #editProgram{min-width:130px}
+.dashboard-settings{margin-top:12px}
+.dashboard-settings summary{cursor:pointer;color:var(--mut);font-size:14px;font-weight:600}
+.dashboard-settings summary span{font-weight:400}
+.dashboard-settings .run-options{margin:12px 0}
+.dashboard-settings .gps-settings{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.history-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.history-entry h2,.history-entry p{margin:0}
+.history-entry p{color:var(--mut);font-size:14px}
+.editor-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.editor-header h2{margin:0}
+.editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.editor-name{display:grid;gap:4px;margin:12px 0}
+.editor-name input{width:min(100%,360px)}
+.program-editor .row input,.program-editor .row select{font-size:15px}
+body:not(.running):not(.ending) main{max-width:1240px}
+@media(max-width:850px){
+ .dashboard-grid{grid-template-columns:1fr}
+ .connection-auto{margin-left:0}
+}
+@media(max-width:450px){
+ .connection-device{width:100%}
+ .preview-actions{flex-wrap:wrap}
+ .preview-actions #start{flex-basis:100%}
+ .history-entry{align-items:flex-start;flex-direction:column}
+}
 .editor-status{margin:8px 0 0;color:var(--mut);font-size:14px}
 .classification-status{color:var(--mut);margin:0 0 10px;font-size:14px}
 .classification-status:empty{display:none}
@@ -246,62 +302,83 @@ body.history-detail #history{--bg:#e9eef0;--card:#fff;--ink:#14262e;--mut:#566a7
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v1.16</small></h1>
+<h1>Fractionné Run500 <small>v2.0</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
- <section class="connection-section"><button id="bt">Connecter le tapis</button><p id="bts" role="status">Tapis non connecté</p><label><input id="ctl" type="checkbox" checked> Régler le tapis automatiquement</label></section>
- <section class="connection-section"><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
- <section><div class="picker-heading"><h2>Historique des séances</h2><button id="openHistory">Voir l’historique</button></div><p class="history-status">Retrouve tes séances et les performances de tes efforts sur cet appareil.</p></section>
- <section class="picker-section">
-  <div class="picker-heading"><h2>Choisir une séance</h2><span class="picker-count" id="trainingCount"></span></div>
-  <div class="picker-toolbar">
-   <label class="picker-search"><span class="visually-hidden">Rechercher une séance</span><input id="trainingSearch" type="search" placeholder="Rechercher une séance…" autocomplete="off"></label>
-   <button id="newTraining" class="picker-export">＋ Nouvelle séance</button>
-   <label class="picker-import">＋ Importer XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
-   <button class="picker-export" id="exportXml" aria-describedby="exportHelp">Exporter XML</button>
+ <div id="dashboard">
+  <section class="connection-bar" aria-label="Connexions">
+   <h2>Connexions</h2>
+   <div class="connection-device"><button id="bt">Connecter le tapis</button><p id="bts" role="status">Tapis non connecté</p></div>
+   <div class="connection-device"><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></div>
+   <label class="connection-auto"><input id="ctl" type="checkbox" checked> Régler le tapis automatiquement</label>
+  </section>
+  <div class="dashboard-grid">
+   <section class="picker-section">
+    <div class="picker-heading"><div><h2>Choisir une séance</h2><span class="picker-count" id="trainingCount"></span></div><button id="newTraining" class="picker-export">＋ Nouvelle séance</button></div>
+    <div class="picker-toolbar">
+     <label class="picker-search"><span class="visually-hidden">Rechercher une séance</span><input id="trainingSearch" type="search" placeholder="Rechercher une séance…" autocomplete="off"></label>
+    </div>
+    <select id="trainingSelect" class="visually-hidden" aria-hidden="true" tabindex="-1"><option value="">Séance en cours</option></select>
+    <div id="trainingList" class="training-grid" role="group" aria-label="Séances disponibles"></div>
+    <div class="picker-footer"><span id="importStatus" role="status" aria-live="polite"></span><div class="picker-actions">
+     <label class="picker-import">Importer XML<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml"></label>
+     <button class="picker-export" id="exportXml" aria-describedby="exportHelp">Exporter XML</button>
+     <button id="renameTraining" disabled>Renommer</button><button id="deleteTraining" disabled>Supprimer la séance</button>
+    </div></div>
+    <p class="picker-help" id="exportHelp">L’export contient la séance affichée, avec ses modifications.</p>
+    <p id="exportStatus" role="status" aria-live="polite"></p>
+   </section>
+   <section class="dashboard-preview">
+    <div class="preview-heading"><div><p>Séance sélectionnée</p><h2 id="selectedTitle">Aucune séance sélectionnée</h2></div><span class="preview-badge" id="selectedStatus" hidden></span></div>
+    <div class="preview-card">
+     <p class="preview-empty" id="previewEmpty">Sélectionnez une séance ou créez-en une pour afficher son profil.</p>
+     <div id="previewContent" hidden>
+      <div id="sum" class="metrics program-summary">
+       <div class="metric"><span>Durée totale</span><strong id="programTime"></strong></div>
+       <div class="metric"><span>Distance estimée</span><strong id="programDistance"></strong></div>
+       <div class="metric"><span>Dénivelé cumulé</span><strong id="programElevation"></strong></div>
+      </div>
+      <div id="previewPlot"></div>
+      <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span id="previewElevationLegend"><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="previewGradeLegend"><i class="grade-key"></i>Pente programmée (%)</span></div>
+      <div class="preview-options">
+       <label><input id="previewElevation" type="checkbox" checked> Dénivelé cumulé</label>
+       <label><input id="previewGrade" type="checkbox" checked> Pente programmée en barres</label>
+      </div>
+     </div>
+    </div>
+    <div class="preview-actions"><button class="go" id="start" disabled>Démarrer la séance</button><button id="editProgram" disabled>Modifier</button></div>
+    <p id="classificationStatus" class="classification-status" role="status"></p>
+    <details class="dashboard-settings"><summary>Paramètres de séance <span id="settingsSummary"></span></summary>
+     <div class="run-options">
+      <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
+      <label>Annoncer le prochain segment
+       <select id="voiceLead"><option value="3">3 secondes avant</option><option value="5">5 secondes avant</option><option value="10" selected>10 secondes avant</option></select>
+      </label><span id="voiceStatus" role="status"></span>
+     </div>
+     <div class="gps-settings"><label><span><input id="gps" type="checkbox" checked style="min-height:0;width:auto"> Ajouter une piste virtuelle de 400 m (aide Strava à garder le dénivelé)</span></label>
+      <label>Position de la piste · Stade Jouhanisson, Le Quesnoy (latitude, longitude)<input id="pos" value="50.24522, 3.64779" style="width:260px"></label></div>
+    </details>
+   </section>
   </div>
-  <p class="picker-help" id="exportHelp">L’export contient la séance affichée, avec ses modifications.</p>
-  <p id="exportStatus" role="status" aria-live="polite"></p>
-  <select id="trainingSelect" class="visually-hidden" aria-hidden="true" tabindex="-1"><option value="">Séance en cours</option></select>
-  <div id="trainingList" class="training-grid" role="group" aria-label="Séances disponibles"></div>
-  <div class="picker-footer"><span id="importStatus" role="status" aria-live="polite"></span><div class="picker-actions"><button id="renameTraining" disabled>Renommer</button><button id="deleteTraining" disabled>Supprimer la séance</button></div></div>
- </section>
- <section><h2>Visualisation de la séance</h2><div class="preview-card">
-  <p class="preview-empty" id="previewEmpty">Sélectionnez une séance ou créez-en une pour afficher son profil.</p>
-  <div id="previewContent" hidden>
-   <div id="sum" class="metrics program-summary">
-    <div class="metric"><span>Durée totale</span><strong id="programTime"></strong></div>
-    <div class="metric"><span>Distance estimée</span><strong id="programDistance"></strong></div>
-    <div class="metric"><span>Dénivelé cumulé</span><strong id="programElevation"></strong></div>
-   </div>
-   <div id="previewPlot"></div>
-   <div class="preview-legend"><span><i></i>Vitesse (km/h)</span><span id="previewElevationLegend"><i class="elevation-key"></i>Dénivelé cumulé (m)</span><span id="previewGradeLegend"><i class="grade-key"></i>Pente programmée (%)</span></div>
-   <div class="preview-options">
-    <label><input id="previewElevation" type="checkbox" checked> Dénivelé cumulé</label>
-    <label><input id="previewGrade" type="checkbox" checked> Pente programmée en barres</label>
-   </div>
-  </div>
- </div></section>
- <button class="go" id="start" disabled>Démarrer la séance</button>
- <p id="classificationStatus" class="classification-status" role="status"></p>
- <div id="programEditor" hidden>
- <section><h2>Séance en cours</h2><div class="program-actions"><label>Nom de la séance<input id="name" placeholder="Donnez un nom à votre séance"></label><button id="save">Enregistrer la séance</button></div><p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p></section>
- <section><details class="program-editor"><summary>Programme</summary><p class="classification-status">Choisissez le type de chaque étape. Enregistrez la séance pour conserver vos modifications.</p><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
-  <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button>
- <h3>Ajouter des intervalles</h3><div class="flex">
-  <label>Répétitions<input id="n" type="number" value="6"></label>
-  <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
-  <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
-  <button id="rep">Ajouter</button></div></details></section>
+  <section class="history-entry"><div><h2>Historique des séances</h2><p>Retrouve tes séances et les performances de tes efforts sur cet appareil.</p></div><button id="openHistory">Voir l’historique</button></section>
  </div>
- <section><h2>Consignes de séance</h2><div class="run-options">
-  <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
-  <label>Annoncer le prochain segment
-   <select id="voiceLead"><option value="3">3 secondes avant</option><option value="5">5 secondes avant</option><option value="10" selected>10 secondes avant</option></select>
-  </label><span id="voiceStatus" role="status"></span>
- </div></section>
- <section><label><span><input id="gps" type="checkbox" checked style="min-height:0"> Ajouter une piste virtuelle de 400 m (aide Strava à garder le dénivelé)</span></label>
-  <label>Position de la piste · Stade Jouhanisson, Le Quesnoy (latitude, longitude)<input id="pos" value="50.24522, 3.64779" style="width:260px"></label></section>
+ <div id="programEditor" hidden>
+  <section>
+   <div class="editor-header"><h2 id="editorTitle">Modifier la séance</h2><button id="editorBack">Retour à l’accueil</button></div>
+   <label class="editor-name">Nom de la séance<input id="name" placeholder="Donnez un nom à votre séance"></label>
+   <details class="program-editor" open><summary>Programme</summary><p class="classification-status">Choisissez le type de chaque étape. Enregistrez la séance pour conserver vos modifications.</p><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
+    <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button>
+    <h3>Ajouter des intervalles</h3><div class="flex">
+     <label>Répétitions<input id="n" type="number" value="6"></label>
+     <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
+     <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
+     <button id="rep">Ajouter</button>
+    </div>
+   </details>
+   <div class="editor-actions"><button class="go" id="save">Enregistrer la séance</button></div>
+   <p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p>
+  </section>
+ </div>
 </div>
 <div id="history" hidden>
  <section class="picker-section">
@@ -387,7 +464,7 @@ function inferStepType(name){
 const stepType=step=>Object.hasOwn(stepTypes,step.type)?step.type:step.type==null?inferStepType(step.name):null;
 const normalizeSteps=steps=>structuredClone(steps).map(step=>({...step,type:stepType(step)}));
 const mk=(name,d,s,i)=>({name,d,s:+s,i:+i,type:inferStepType(name)});
-let prog=[],editing=false,selectedName=null,baseline='';
+let prog=[],editing=false,selectedName=null,baseline='',draftStorageError=false;
 let lib=Object.assign(Object.create(null),load('lib',{}));
 const legacyDraft=load('prog',null);
 let pendingDraft=load('trainingDraft',null);
@@ -395,8 +472,14 @@ if(!pendingDraft||!Array.isArray(pendingDraft.steps))pendingDraft=Array.isArray(
 const snapshot=()=>JSON.stringify([$('name').value,prog]);
 function persistDraft(){
  const draft={steps:structuredClone(prog),name:$('name').value,selectedName};
- try{localStorage.setItem('trainingDraft',JSON.stringify(draft));pendingDraft=draft;return true}
- catch{$('editorStatus').textContent='Impossible de sauvegarder le brouillon sur cet appareil.';return false}
+ try{localStorage.setItem('trainingDraft',JSON.stringify(draft));pendingDraft=draft;draftStorageError=false;return true}
+ catch{
+  draftStorageError=true;
+  const message='Impossible de sauvegarder le brouillon sur cet appareil.';
+  $('editorStatus').textContent=message;
+  if($('programEditor').hidden)$('importStatus').textContent=message;
+  return false
+ }
 }
 function persistLibrary(next){
  try{localStorage.setItem('lib',JSON.stringify(next));lib=next;return true}
@@ -406,9 +489,25 @@ function mayLeaveEditor(){
  if(editing&&snapshot()!==baseline)return confirm('Le programme contient des modifications non enregistrées. Les abandonner ?');
  return true
 }
+function updateSelected(){
+ $('selectedTitle').textContent=editing?$('name').value.trim()||'Nouvelle séance':'Aucune séance sélectionnée';
+ $('selectedStatus').hidden=!editing;
+ $('selectedStatus').textContent=editing&&selectedName&&snapshot()===baseline?'Enregistrée':'Non enregistrée';
+ $('editProgram').disabled=!editing
+}
+function setEditor(open){
+ $('dashboard').hidden=open;$('programEditor').hidden=!open;
+ if(open){
+  $('editorTitle').textContent=selectedName?'Modifier la séance':'Nouvelle séance';
+  document.querySelector('.program-editor').open=true
+ }else{
+  updateSelected();
+  if(draftStorageError)$('importStatus').textContent='Impossible de sauvegarder le brouillon sur cet appareil.'
+ }
+}
 function beginEditor(steps,name,source){
  editing=true;selectedName=source;prog=normalizeSteps(steps);$('name').value=name;
- $('programEditor').hidden=false;$('editorStatus').textContent='';$('importStatus').textContent='';
+ $('editorStatus').textContent='';$('importStatus').textContent='';
  baseline=snapshot();rows(false);saved();persistDraft()
 }
 function rows(saveDraft=true){
@@ -438,7 +537,7 @@ function sum(saveDraft=true){
  $('start').disabled=!editing||T===0;
  const unclassified=prog.filter(p=>!stepType(p)).length;
  $('classificationStatus').textContent=unclassified?`Choisissez le type de ${unclassified} étape${unclassified>1?'s':''} avant de démarrer.`:'';
- drawPreviewPlot()}
+ updateSelected();drawPreviewPlot()}
 $('add').onclick=()=>{prog.push(mk('Effort','2:00',10,1));rows()};
 $('clear').onclick=()=>{prog=[];rows()};
 $('rep').onclick=()=>{for(let k=1;k<=+$('n').value;k++)prog.push(mk('Effort '+k,$('ed').value,$('es').value,$('ei').value),mk('Récup '+k,$('rd').value,$('rs').value,$('ri').value));rows()};
@@ -493,10 +592,13 @@ $('newTraining').onclick=()=>{
  if(!mayLeaveEditor())return;
  beginEditor([mk('Échauffement','5:00',10,0)],'',null);
  baseline=JSON.stringify(['',[]]);
- document.querySelector('.program-editor').open=true;$('name').focus()
+ setEditor(true);$('name').focus()
 };
+$('editProgram').onclick=()=>{if(editing)setEditor(true)};
+$('editorBack').onclick=()=>setEditor(false);
 $('renameTraining').onclick=()=>{
  if(!selectedName)return;
+ setEditor(true);
  $('editorStatus').textContent='Modifiez le nom, puis enregistrez la séance.';
  $('name').scrollIntoView({block:'center',behavior:'smooth'});$('name').focus();$('name').select()
 };
@@ -507,7 +609,7 @@ $('deleteTraining').onclick=()=>{
  if(!confirm(`Supprimer définitivement la séance « ${n} » ?${warning}`))return;
  const next=Object.assign(Object.create(null),lib);delete next[n];
  if(!persistLibrary(next))return;
- editing=false;selectedName=null;prog=[];$('name').value='';$('programEditor').hidden=true;rows(false);saved();
+ editing=false;selectedName=null;prog=[];$('name').value='';setEditor(false);rows(false);saved();
  try{localStorage.removeItem('trainingDraft');localStorage.removeItem('prog');pendingDraft=null;
   $('importStatus').textContent=`Séance « ${n} » supprimée.`
  }catch{$('importStatus').textContent=`Séance « ${n} » supprimée, mais impossible d’effacer son brouillon sur cet appareil.`}
@@ -521,9 +623,9 @@ $('save').onclick=()=>{
  next[n]=structuredClone(prog);
  if(!persistLibrary(next)){$('editorStatus').textContent=$('importStatus').textContent;return}
  selectedName=n;$('name').value=n;$('trainingSearch').value='';baseline=snapshot();saved();
- if(persistDraft())$('editorStatus').textContent=`Séance « ${n} » enregistrée.`
+ if(persistDraft()){setEditor(false);$('importStatus').textContent=`Séance « ${n} » enregistrée.`}
 };
-$('name').oninput=()=>{$('exportStatus').textContent='';$('editorStatus').textContent='';if(editing)persistDraft()};
+$('name').oninput=()=>{$('exportStatus').textContent='';$('editorStatus').textContent='';if(editing)persistDraft();updateSelected()};
 $('exportXml').onclick=()=>{
  $('importStatus').textContent='';
  if(!editing){$('exportStatus').textContent='Sélectionnez ou créez une séance avant l’export.';return}
@@ -577,7 +679,7 @@ $('xmlFile').onchange=async e=>{
   if(!persistLibrary(next))return;
   $('trainingSearch').value='';
   selectTraining(name,false);
-  $('importStatus').textContent=`« ${name} » importée (${imported.length} étapes) et enregistrée.`;
+  if(!draftStorageError)$('importStatus').textContent=`« ${name} » importée (${imported.length} étapes) et enregistrée.`;
  }catch(err){$('importStatus').textContent=err.message||'Impossible de lire ce fichier XML.'}
  finally{e.target.value=''}
 };
@@ -781,8 +883,9 @@ $('start').onclick=()=>{
  if(pendingHistoryResult){result=pendingHistoryResult;resultFromHistory=false;showEnd();$('historySaveStatus').textContent='Enregistrez d’abord la séance précédente dans l’historique.';return}
  const unclassified=prog.findIndex(p=>!stepType(p));
  if(unclassified!==-1){
-  document.querySelector('.program-editor').open=true;
+  setEditor(true);
   $('classificationStatus').textContent='Classez toutes les étapes avant de démarrer la séance.';
+  $('editorStatus').textContent='Classez toutes les étapes avant de démarrer la séance.';
   $('rows').children[unclassified].querySelector('select').focus();return
  }
  const q=prog.map(p=>({...p,t:sec(p.d)})).filter(p=>p.t);if(!q.length)return;
@@ -1071,11 +1174,17 @@ if(pendingDraft){
   const draft=structuredClone(pendingDraft);
   beginEditor(draft.steps,draft.name||'',source);
   baseline=savedSnapshot||JSON.stringify(['',[]]);
-  $('editorStatus').textContent='Brouillon non enregistré restauré automatiquement.'
+  updateSelected();
+  if(!draftStorageError)$('importStatus').textContent='Brouillon non enregistré restauré automatiquement.'
  }
 }
 startAutomaticTreadmill();
 if(!('speechSynthesis'in window)){$('voiceEnabled').checked=false;$('voiceEnabled').disabled=true;$('voiceStatus').textContent='Synthèse vocale non disponible sur ce navigateur.'}
+function updateSettingsSummary(){
+ $('settingsSummary').textContent=`· Annonces ${$('voiceEnabled').checked?`${$('voiceLead').value} s avant`:'désactivées'} · Piste virtuelle ${$('gps').checked?'activée':'désactivée'}`
+}
+['voiceEnabled','voiceLead','gps'].forEach(id=>$(id).addEventListener('change',updateSettingsSummary));
+updateSettingsSummary();
 
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{

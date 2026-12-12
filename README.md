@@ -21,13 +21,13 @@ Dans **Choisir une séance**, **Exporter XML** télécharge le programme affich�
 
 ## Gérer les séances
 
-Choisissez une séance enregistrée ou utilisez **Nouvelle séance** : un échauffement de 5 minutes à 10 km/h, sans pente, est ajouté automatiquement. Nommez la séance dans **Séance en cours**, modifiez les étapes si besoin et enregistrez. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
+Sur l'accueil, choisissez une séance pour voir son profil et la démarrer, ou utilisez **Nouvelle séance** : un échauffement de 5 minutes à 10 km/h, sans pente, est ajouté automatiquement. L'éditeur regroupe le nom, les étapes et les intervalles ; **Modifier** permet de le rouvrir. Enregistrez la séance pour la conserver dans la bibliothèque. **Retour à l’accueil** garde les modifications en cours, mais ne les enregistre pas dans la bibliothèque. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
 
 Chaque étape possède un type : **Échauffement**, **Effort**, **Récupération** ou **Retour au calme**. Les noms connus des anciennes séances et des fichiers XML sont reconnus automatiquement. Les autres étapes sont indiquées « À classer » : choisissez leur type avant de démarrer et enregistrez la séance pour conserver ce classement.
 
 Pendant la course, la fréquence cardiaque se trace en rouge en temps réel sur le profil de la séance. Son échelle s'adapte aux valeurs enregistrées ; la barre blanche indique la position dans la séance.
 
-Le panneau **Programme** est replié par défaut et s'ouvre lors de la création d'une séance ; dépliez-le pour modifier les étapes ou ajouter des intervalles. Le bouton de démarrage se trouve sous la visualisation de la séance. Les annonces vocales sont programmées 10 secondes avant le prochain segment par défaut.
+Dans l'éditeur, le panneau **Programme** regroupe les étapes et l'ajout d'intervalles. Le bouton de démarrage se trouve sous la visualisation de la séance. Les annonces vocales et la piste virtuelle se règlent dans **Paramètres de séance** ; les annonces sont programmées 10 secondes avant le prochain segment par défaut.
 
 Un brouillon non enregistré est restauré automatiquement au démarrage. Les modifications du programme doivent être enregistrées pour mettre à jour la séance dans la bibliothèque.
 
@@ -41,4 +41,4 @@ Seule la dernière séance de l'ancienne version peut être récupérée : les t
 
 ## Versions
 
-La version actuelle est la 1.16. La [version 1.15](./index.v1.15.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
+La version actuelle est la 2.0. La [version 1.16](./index.v1.16.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
