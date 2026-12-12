@@ -17,6 +17,8 @@ Dans **Choisir une séance**, **Exporter XML** télécharge le programme affich�
 
 Choisissez une séance enregistrée ou utilisez **Nouvelle séance** : un échauffement de 5 minutes à 10 km/h, sans pente, est ajouté automatiquement. Nommez la séance dans **Séance en cours**, modifiez les étapes si besoin et enregistrez. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
 
+Pendant la course, la fréquence cardiaque se trace en rouge en temps réel sur le profil de la séance.
+
 Le panneau **Programme** est replié par défaut et s'ouvre lors de la création d'une séance ; dépliez-le pour modifier les étapes ou ajouter des intervalles. Le bouton de démarrage se trouve sous la visualisation de la séance. Les annonces vocales sont programmées 10 secondes avant le prochain segment par défaut.
 
 Un brouillon non enregistré est restauré automatiquement au démarrage. Les modifications du programme doivent être enregistrées pour mettre à jour la séance dans la bibliothèque.
