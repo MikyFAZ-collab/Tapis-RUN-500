@@ -13,6 +13,12 @@ Le shell de l’application est mis en cache pour permettre son ouverture hors l
 
 Dans **Choisir une séance**, **Exporter XML** télécharge le programme affiché, y compris les modifications non enregistrées. Le fichier peut être réimporté avec **Importer XML** ; il conserve le nom de la séance et les noms, durées, vitesses et pentes de ses étapes. Chaque étape doit avoir une durée supérieure à zéro.
 
+## Gérer les séances
+
+Au démarrage, aucune séance n'est sélectionnée. Choisissez une séance enregistrée ou utilisez **Nouvelle séance**, puis ajoutez ou modifiez les étapes et enregistrez. Pour renommer une séance sélectionnée, choisissez **Renommer**, modifiez son nom et enregistrez. Deux séances ne peuvent pas porter le même nom. **Supprimer la séance** supprime la séance sélectionnée après confirmation.
+
+Le dernier programme en cours de modification peut être récupéré avec **Reprendre le dernier programme**. Les modifications du programme doivent être enregistrées pour mettre à jour la séance dans la bibliothèque.
+
 ## Versions
 
-La version actuelle est la 1.15. La [version 1.14](./index.v1.14.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
+La version actuelle est la 1.16. La [version 1.15](./index.v1.15.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
