@@ -17,6 +17,10 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
 main{max-width:900px;margin:auto;padding:16px}h1{font-size:26px;margin:4px 0 12px}h2{font-size:19px;margin:0 0 8px}
 section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.connection-section{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.connection-section p{margin:0;color:var(--mut);overflow-wrap:anywhere}
+.connection-section label{display:flex;align-items:center;gap:6px}
+.connection-section label input{width:auto;min-height:0}
 button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:46px}
 button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#14262e;border-color:var(--acc)}
 .row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 176px;gap:6px;margin-bottom:6px}.row input{width:100%;min-width:0}
@@ -127,7 +131,7 @@ svg{width:100%;height:110px;display:block}
 .picker-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .picker-actions{display:flex;flex-wrap:wrap;gap:8px}
 #importStatus{font-size:14px;color:var(--mut)}
-#renameTraining,#deleteTraining,#resumeDraft{min-height:40px;padding:7px 11px;font-size:14px}
+#renameTraining,#deleteTraining{min-height:40px;padding:7px 11px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
 .training-empty{grid-column:1/-1;margin:0;padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);text-align:center}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -219,8 +223,8 @@ body.ending .end-actions{background:var(--card)}
 <h1>Fractionné Run500 <small>v1.16</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
- <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
- <section><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
+ <section class="connection-section"><button id="bt">Connecter le tapis</button><p id="bts" role="status">Tapis non connecté</p><label><input id="ctl" type="checkbox" checked> Régler le tapis automatiquement</label></section>
+ <section class="connection-section"><button id="hrConnect">Connecter la ceinture Garmin HRM</button><p id="hrStatus" role="status">Ceinture cardio non connectée</p></section>
  <section class="picker-section">
   <div class="picker-heading"><h2>Choisir une séance</h2><span class="picker-count" id="trainingCount"></span></div>
   <div class="picker-toolbar">
@@ -233,7 +237,7 @@ body.ending .end-actions{background:var(--card)}
   <p id="exportStatus" role="status" aria-live="polite"></p>
   <select id="trainingSelect" class="visually-hidden" aria-hidden="true" tabindex="-1"><option value="">Séance en cours</option></select>
   <div id="trainingList" class="training-grid" role="group" aria-label="Séances disponibles"></div>
-  <div class="picker-footer"><span id="importStatus" role="status" aria-live="polite"></span><div class="picker-actions"><button id="resumeDraft" hidden>Reprendre le dernier programme</button><button id="renameTraining" disabled>Renommer</button><button id="deleteTraining" disabled>Supprimer la séance</button></div></div>
+  <div class="picker-footer"><span id="importStatus" role="status" aria-live="polite"></span><div class="picker-actions"><button id="renameTraining" disabled>Renommer</button><button id="deleteTraining" disabled>Supprimer la séance</button></div></div>
  </section>
  <section><h2>Visualisation de la séance</h2><div class="preview-card">
   <p class="preview-empty" id="previewEmpty">Sélectionnez une séance ou créez-en une pour afficher son profil.</p>
@@ -253,6 +257,7 @@ body.ending .end-actions{background:var(--card)}
  </div></section>
  <button class="go" id="start" disabled>Démarrer la séance</button>
  <div id="programEditor" hidden>
+ <section><h2>Séance en cours</h2><div class="program-actions"><label>Nom de la séance<input id="name" placeholder="Donnez un nom à votre séance"></label><button id="save">Enregistrer la séance</button></div><p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p></section>
  <section><details class="program-editor"><summary>Programme</summary><div class="row head"><span>Étape</span><span>Durée (min:s)</span><span>km/h</span><span>Pente %</span><span></span></div><div id="rows"></div>
   <button id="add">Ajouter une étape</button> <button id="clear">Tout effacer</button>
  <h3>Ajouter des intervalles</h3><div class="flex">
@@ -260,12 +265,11 @@ body.ending .end-actions{background:var(--card)}
   <label>Effort<input id="ed" value="1:00"></label><label>km/h<input id="es" type="number" value="15" step="0.1"></label><label>Pente %<input id="ei" type="number" value="2" step="0.5"></label>
   <label>Récup<input id="rd" value="1:30"></label><label>km/h<input id="rs" type="number" value="9" step="0.1"></label><label>Pente %<input id="ri" type="number" value="1" step="0.5"></label>
   <button id="rep">Ajouter</button></div></details></section>
- <section><div class="program-actions"><label>Nom de la séance<input id="name"></label><button id="save">Enregistrer la séance</button></div><p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p></section>
  </div>
  <section><h2>Consignes de séance</h2><div class="run-options">
   <label><input id="voiceEnabled" type="checkbox" checked> Annonces vocales</label>
   <label>Annoncer le prochain segment
-   <select id="voiceLead"><option value="3">3 secondes avant</option><option value="5" selected>5 secondes avant</option><option value="10">10 secondes avant</option></select>
+   <select id="voiceLead"><option value="3">3 secondes avant</option><option value="5">5 secondes avant</option><option value="10" selected>10 secondes avant</option></select>
   </label><span id="voiceStatus" role="status"></span>
  </div></section>
  <section><label><span><input id="gps" type="checkbox" checked style="min-height:0"> Ajouter une piste virtuelle de 400 m (aide Strava à garder le dénivelé)</span></label>
@@ -338,28 +342,21 @@ if(!pendingDraft||!Array.isArray(pendingDraft.steps))pendingDraft=Array.isArray(
 const snapshot=()=>JSON.stringify([$('name').value,prog]);
 function persistDraft(){
  const draft={steps:structuredClone(prog),name:$('name').value,selectedName};
- try{localStorage.setItem('trainingDraft',JSON.stringify(draft));pendingDraft=draft;$('resumeDraft').hidden=false;return true}
+ try{localStorage.setItem('trainingDraft',JSON.stringify(draft));pendingDraft=draft;return true}
  catch{$('editorStatus').textContent='Impossible de sauvegarder le brouillon sur cet appareil.';return false}
 }
 function persistLibrary(next){
  try{localStorage.setItem('lib',JSON.stringify(next));lib=next;return true}
  catch{$('importStatus').textContent='Impossible d’enregistrer les séances sur cet appareil.';return false}
 }
-function mayLeaveEditor(resuming=false){
+function mayLeaveEditor(){
  if(editing&&snapshot()!==baseline)return confirm('Le programme contient des modifications non enregistrées. Les abandonner ?');
- if(!editing&&!resuming&&pendingDraft){
-  const sameSteps=steps=>JSON.stringify(steps)===JSON.stringify(pendingDraft.steps);
-  const savedCopy=pendingDraft.selectedName
-   ?Object.hasOwn(lib,pendingDraft.selectedName)&&pendingDraft.name===pendingDraft.selectedName&&sameSteps(lib[pendingDraft.selectedName])
-   :Object.values(lib).some(sameSteps);
-  if(!savedCopy)return confirm('Un programme précédent non enregistré peut être repris. Continuer risque de remplacer son brouillon. Continuer ?')
- }
  return true
 }
 function beginEditor(steps,name,source){
  editing=true;selectedName=source;prog=structuredClone(steps);$('name').value=name;
  $('programEditor').hidden=false;$('editorStatus').textContent='';$('importStatus').textContent='';
- baseline=snapshot();rows(false);saved()
+ baseline=snapshot();rows(false);saved();persistDraft()
 }
 function rows(saveDraft=true){
  $('rows').innerHTML='';
@@ -393,7 +390,7 @@ function saved(){
  });
  $('trainingSelect').value=selectedName||'';
  $('deleteTraining').disabled=!selectedName;$('renameTraining').disabled=!selectedName;
- $('resumeDraft').hidden=!pendingDraft;renderTrainingList()
+ renderTrainingList()
 }
 function trainingSummary(steps){
  let duration=0,distance=0;
@@ -435,13 +432,9 @@ $('trainingSelect').onchange=()=>{
 $('trainingSearch').oninput=renderTrainingList;
 $('newTraining').onclick=()=>{
  if(!mayLeaveEditor())return;
- beginEditor([],'',null);$('name').focus()
-};
-$('resumeDraft').onclick=()=>{
- if(!pendingDraft||!mayLeaveEditor(true))return;
- const draft=structuredClone(pendingDraft),source=draft.selectedName&&Object.hasOwn(lib,draft.selectedName)?draft.selectedName:null;
- beginEditor(draft.steps,draft.name||'',source);
- baseline=source?JSON.stringify([source,lib[source]]):JSON.stringify(['',[]])
+ beginEditor([mk('Échauffement','5:00',10,0)],'',null);
+ baseline=JSON.stringify(['',[]]);
+ document.querySelector('.program-editor').open=true;$('name').focus()
 };
 $('renameTraining').onclick=()=>{
  if(!selectedName)return;
@@ -456,7 +449,9 @@ $('deleteTraining').onclick=()=>{
  const next=Object.assign(Object.create(null),lib);delete next[n];
  if(!persistLibrary(next))return;
  editing=false;selectedName=null;prog=[];$('name').value='';$('programEditor').hidden=true;rows(false);saved();
- $('importStatus').textContent=`Séance « ${n} » supprimée.`
+ try{localStorage.removeItem('trainingDraft');localStorage.removeItem('prog');pendingDraft=null;
+  $('importStatus').textContent=`Séance « ${n} » supprimée.`
+ }catch{$('importStatus').textContent=`Séance « ${n} » supprimée, mais impossible d’effacer son brouillon sur cet appareil.`}
 };
 $('save').onclick=()=>{
  const n=$('name').value.trim();if(!n){$('editorStatus').textContent='Donnez un nom à la séance avant de l’enregistrer.';$('name').focus();return}
@@ -801,6 +796,16 @@ function tcx(r){
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tcx(result)],{type:'application/xml'}));
  a.download='tapis-'+new Date(result.t0).toISOString().slice(0,16).replace(/[T:]/g,'-')+'.tcx';a.click();$('msg').textContent='Fichier enregistré dans les téléchargements.'};
 rows();saved();
+if(pendingDraft){
+ const source=pendingDraft.selectedName&&Object.hasOwn(lib,pendingDraft.selectedName)?pendingDraft.selectedName:null;
+ const savedSnapshot=source?JSON.stringify([source,lib[source]]):null;
+ if(JSON.stringify([pendingDraft.name||'',pendingDraft.steps])!==savedSnapshot){
+  const draft=structuredClone(pendingDraft);
+  beginEditor(draft.steps,draft.name||'',source);
+  baseline=savedSnapshot||JSON.stringify(['',[]]);
+  $('editorStatus').textContent='Brouillon non enregistré restauré automatiquement.'
+ }
+}
 if(!('speechSynthesis'in window)){$('voiceEnabled').checked=false;$('voiceEnabled').disabled=true;$('voiceStatus').textContent='Synthèse vocale non disponible sur ce navigateur.'}
 if(result){const b=document.createElement('button');b.textContent='Revoir la dernière séance';b.onclick=showEnd;$('edit').append(b)}
 
