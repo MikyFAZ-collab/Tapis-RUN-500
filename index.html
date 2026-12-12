@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fractionné tapis v1.12</title>
+<title>Fractionné tapis v1.13</title>
 <meta name="claude:search" content="Application tablette de fractionné : séances XML, tapis Bluetooth FTMS, ceinture cardiaque Bluetooth, synthèse vocale et export TCX.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14262e">
@@ -27,7 +27,7 @@ button{cursor:pointer;font-weight:600}.go{background:var(--acc);color:#14262e;bo
 label{font-size:13px;color:var(--mut);display:grid;gap:2px}label input{width:100px}
 #xmlFile{width:min(100%,360px)}
 svg{width:100%;height:110px;display:block}
-.run-plot svg{height:auto;max-height:210px;aspect-ratio:1000/190}
+.run-plot svg{height:auto;max-height:360px;aspect-ratio:1000/390}
 .legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:14px}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:18px;height:4px;background:var(--speed);display:inline-block}
@@ -70,13 +70,13 @@ svg{width:100%;height:110px;display:block}
 .result-metrics .metric strong{font-size:clamp(24px,3vw,38px);white-space:normal}
 .result-metrics .metric-pair strong{font-size:clamp(15px,2vw,28px)}
 .result-chart h3{margin:12px 0 4px;font-size:18px}
-.preview-card{background:#14262e;color:#eef5f7;border-radius:12px;padding:14px}
+.preview-card{background:#101e32;color:#e7eefb;border-radius:12px;padding:14px}
 .preview-card svg{height:auto;max-height:none;aspect-ratio:1000/390}
 .preview-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;color:#d4e0e4;font-size:14px}
 .preview-legend span{display:flex;align-items:center;gap:7px}
-.preview-legend i{width:20px;height:4px;background:#55b5dc;display:inline-block}
-.preview-legend .elevation-key{background:#c5df51}
-.preview-legend .grade-key{height:12px;background:#70c95a}
+.preview-legend i{width:20px;height:4px;background:#1db8e8;display:inline-block}
+.preview-legend .elevation-key{background:#b4e540}
+.preview-legend .grade-key{height:12px;background:#93b94a}
 .preview-options{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin-top:12px;color:#d4e0e4}
 .preview-options label{display:flex;align-items:center;gap:7px;color:inherit}
 .preview-options input{width:auto;min-height:0}
@@ -132,25 +132,60 @@ svg{width:100%;height:110px;display:block}
  .picker-footer{align-items:flex-start;flex-direction:column}
 }
 #run[hidden]{display:none}
+body.running,body.ending{--bg:#081424;--card:#101e32;--ink:#e7eefb;--mut:#b5c8e7;--line:#344965;--speed:#1db8e8;--grade:#93b94a;--play:#f33f60}
+body.running main{max-width:1240px}
+body.running section{background:var(--card)}
+.run-timer h2{color:var(--ink);font-size:clamp(20px,2.4vw,32px)}
+.run-timer .big{color:#b4e540;font-size:clamp(58px,9vw,100px)}
+.run-plot-card h2{font-size:clamp(20px,2.3vw,30px)}
+.run-values{gap:4px;text-align:center}
+.run-values.current-values{display:flex}
+.run-values.next-step{display:flex;padding:14px;background:#20324d;color:var(--ink)}
+.next-step-name{font-size:clamp(16px,1.8vw,23px);color:var(--ink)}
+.run-value-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;text-align:center}
+.run-value{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.run-value+.run-value{border-left:1px solid var(--line)}
+.run-value span{color:var(--mut);font-size:clamp(14px,1.5vw,19px);font-weight:600}
+.run-value strong{font-size:clamp(38px,5vw,64px);font-variant-numeric:tabular-nums;line-height:1.05}
+.run-value small{color:var(--mut);font-size:clamp(12px,1vw,15px)}
+.run-values.is-last .next-step-name{width:100%}
+body.running .legend,body.ending .result-legend{color:var(--mut)}
+body.running .run-metrics{background:var(--card)}
+body.running .run-metrics .metric+.metric{border-left:1px solid var(--line)}
+body.running .run-metrics .metric span,body.ending .result-metrics .metric span{color:var(--mut)}
+body.running .run-metrics .metric strong{font-size:clamp(24px,3vw,38px)}
+body.running .run-actions button,body.ending .end-actions button{background:#192d4b;border-color:#192d4b;color:var(--ink)}
+body.running .run-actions #pause,body.ending .end-actions .go{background:#a9d943;border-color:#a9d943;color:#101e32}
+body.running .run-actions #stop{background:#f33f60;border-color:#f33f60;color:#fff}
+body.ending .end-card{background:var(--card);color:var(--ink)}
+body.ending .end-heading{border-color:var(--line)}
+body.ending .end-heading p{color:var(--mut)}
+body.ending .result-metrics .metric{background:#20324d}
+body.ending .result-chart{background:#0b192c;border-radius:12px;padding:14px}
+body.ending .hr-toggle{color:var(--mut)}
+body.ending .end-actions{background:var(--card)}
+.result-legend i{background:#1db8e8}
+.result-legend .elevation-key{background:#b4e540}
+.result-legend .heart-key{background:#f33f60}
 @media(min-width:700px) and (min-height:500px) and (orientation:landscape){
  body.running{overflow:hidden}
  body.running main{width:100%;max-width:none;height:100dvh;padding:12px;display:flex;flex-direction:column}
  body.running h1{display:none}
- body.running #run{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto auto;grid-template-areas:"timer plot" "settings plot" "metrics metrics" "actions actions";gap:10px}
+ body.running #run{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);grid-template-rows:repeat(3,minmax(0,1fr)) auto auto;grid-template-areas:"timer plot" "current plot" "next plot" "metrics metrics" "actions actions";gap:10px}
  body.running #run>section{margin:0;min-height:0;padding:clamp(10px,1.5vh,20px)}
- body.running #run>section:first-child{grid-area:timer;display:flex;flex-direction:column;justify-content:center}
- body.running #run>section:nth-child(2){grid-area:plot;display:flex;flex-direction:column;justify-content:center}
- body.running #run>section:nth-child(2) #runPlot{flex:1;min-height:0;display:flex}
- body.running #run>section:nth-child(2) svg{flex:1;min-height:0;height:100%;max-height:none;aspect-ratio:auto}
- body.running #run>section:nth-child(3){grid-area:settings;align-self:stretch}
+ body.running #run .run-timer{grid-area:timer;display:flex;flex-direction:column;justify-content:center}
+ body.running #run .run-plot-card{grid-area:plot;display:flex;flex-direction:column;justify-content:center}
+ body.running #run .run-plot-card #runPlot{flex:1;min-height:0;display:flex}
+ body.running #run .run-plot-card svg{flex:1;min-height:0;height:100%;max-height:none;aspect-ratio:auto}
+ body.running #run .current-values{grid-area:current}
+ body.running #run .next-step{grid-area:next}
  body.running #run #metrics{grid-area:metrics}
  body.running #run #meas{grid-column:1/-1;margin:4px 0 0;font-size:13px}
  body.running #runActions{align-self:center}
- body.running .big{font-size:clamp(64px,10vh,120px)}
- body.running .run-values{gap:clamp(4px,1vh,12px)}
- body.running .current-values b{font-size:clamp(34px,8vh,84px)}
- body.running .next-step{padding:clamp(4px,.8vh,10px)}
- body.running .next-step-value strong{font-size:clamp(18px,4vh,36px)}
+ body.running .run-timer .big{font-size:clamp(48px,10vh,100px)}
+ body.running .run-value strong{font-size:clamp(32px,7vh,64px)}
+ body.running .run-value span{font-size:clamp(13px,2.4vh,19px)}
+ body.running .next-step-name{font-size:clamp(15px,2.7vh,23px)}
 }
 @media(min-width:700px) and (min-height:500px) and (max-height:700px) and (orientation:landscape){
  body.running .run-metrics .metric strong{font-size:clamp(26px,6vh,42px)}
@@ -161,7 +196,7 @@ svg{width:100%;height:110px;display:block}
 </head>
 <body>
 <main>
-<h1>Fractionné Run500 <small>v1.12</small></h1>
+<h1>Fractionné Run500 <small>v1.13</small></h1>
 <button id="installApp" hidden>Installer l’application</button>
 <div id="edit">
  <section><button id="bt">Connecter le tapis</button> <label style="display:inline"><input id="ctl" type="checkbox" checked style="min-height:0;width:auto"> Régler le tapis automatiquement</label><p id="bts" role="status">Tapis non connecté</p></section>
@@ -208,18 +243,20 @@ svg{width:100%;height:110px;display:block}
  <button class="go" id="start" style="width:100%;font-size:22px">Démarrer la séance</button>
 </div>
 <div id="run" hidden>
- <section><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
- <section><h2>Profil de la séance</h2><div id="runPlot" class="run-plot"></div>
+ <section class="run-timer"><h2 id="step" style="text-align:center"></h2><div class="big" id="left"></div></section>
+ <section class="run-plot-card"><h2>Profil de la séance</h2><div id="runPlot" class="run-plot"></div>
   <div class="legend"><span><i></i>Vitesse (km/h)</span><span><i class="grade-key"></i>Pente (%)</span><span><i class="play-key"></i>Vous êtes ici</span></div></section>
- <section class="run-values">
-  <div class="duo current-values">
-   <div>Vitesse km/h<b id="spd"></b><span id="pace"></span></div>
-   <div>Pente %<b id="inc"></b></div>
+ <section class="run-values current-values" aria-label="Étape actuelle">
+  <div class="run-value-grid">
+   <div class="run-value"><span>Vitesse (km/h)</span><strong id="spd"></strong><small id="pace"></small></div>
+   <div class="run-value"><span>Pente (%)</span><strong id="inc"></strong></div>
   </div>
-  <div class="next-step" id="nextStep" aria-label="Étape suivante">
-   <div class="next-step-name" id="next"></div>
-   <div class="next-step-value" id="nextSpeedBlock"><span>Vitesse km/h</span><strong id="nextSpeed"></strong></div>
-   <div class="next-step-value" id="nextInclineBlock"><span>Pente %</span><strong id="nextIncline"></strong></div>
+ </section>
+ <section class="run-values next-step" id="nextStep" aria-label="Étape suivante">
+  <div class="next-step-name" id="next"></div>
+  <div class="run-value-grid" id="nextValues">
+   <div class="run-value"><span>Vitesse (km/h)</span><strong id="nextSpeed"></strong></div>
+   <div class="run-value"><span>Pente (%)</span><strong id="nextIncline"></strong></div>
   </div>
  </section>
  <section id="metrics" class="metrics run-metrics">
@@ -432,22 +469,35 @@ const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}
 document.addEventListener('visibilitychange',()=>{if(S&&!document.hidden)wake()});
 const view=v=>{['edit','run','end'].forEach(i=>$(i).hidden=i!=v);document.body.classList.toggle('running',v==='run');document.body.classList.toggle('ending',v==='end')};
 function buildRunPlot(){
- const total=S.q.reduce((t,p)=>t+p.t,0),left=20,width=960,base=165;
+ const total=S.q.reduce((t,p)=>t+p.t,0),left=75,width=850,top=40,base=325,height=base-top;
+ const maxSpeed=Math.max(16,Math.ceil(Math.max(...S.q.map(p=>p.s))/4)*4);
+ const maxGrade=Math.max(10,Math.ceil(Math.max(...S.q.map(p=>p.i))/2)*2);
  let elapsed=0,path='',bars='';
  S.q.forEach(p=>{
   const x1=left+elapsed/total*width;elapsed+=p.t;
-  const x2=left+elapsed/total*width,y=130-p.s/16*95,h=Math.max(1,p.i/10*34);
+  const x2=left+elapsed/total*width,y=base-p.s/maxSpeed*height,h=p.i/maxGrade*height;
   path+=path?` V${y} H${x2}`:`M${x1} ${y} H${x2}`;
-  bars+=`<rect x="${x1+1}" y="${base-h}" width="${Math.max(x2-x1-2,1)}" height="${h}" fill="var(--grade)" opacity=".8"/>`;
+  if(p.i>0)bars+=`<rect x="${x1+1}" y="${base-h}" width="${Math.max(x2-x1-2,1)}" height="${h}" fill="var(--grade)" fill-opacity=".4" stroke="var(--grade)" vector-effect="non-scaling-stroke"/>`;
  });
- $('runPlot').innerHTML=`<svg viewBox="0 0 1000 190" preserveAspectRatio="none" role="img" aria-label="Graphique de la vitesse et de la pente prévue pendant la séance">
-  <line x1="${left}" y1="${base}" x2="${left+width}" y2="${base}" stroke="var(--line)"/>
+ const grid=Array.from({length:5},(_,i)=>{
+  const y=base-i/4*height,x=left+i/4*width,grade=maxGrade*i/4;
+  return `<line x1="${left}" y1="${y}" x2="${left+width}" y2="${y}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+   <text x="${left-10}" y="${y+5}" text-anchor="end" fill="var(--speed)">${maxSpeed*i/4}</text>
+   <text x="${left+width+10}" y="${y+5}" fill="var(--grade)">${Number.isInteger(grade)?grade:grade.toFixed(1)}</text>
+   <text x="${x}" y="${base+25}" text-anchor="middle" fill="var(--mut)">${mmss(total*i/4)}</text>`
+ }).join('');
+ $('runPlot').innerHTML=`<svg viewBox="0 0 1000 390" preserveAspectRatio="none" role="img" aria-label="Graphique de la vitesse et de la pente prévue pendant la séance">
+  <text x="${left}" y="22" fill="var(--speed)" font-weight="700">Vitesse (km/h)</text>
+  <text x="${left+width}" y="22" text-anchor="end" fill="var(--grade)" font-weight="700">Pente (%)</text>
+  ${grid}
+  <line x1="${left}" y1="${top}" x2="${left}" y2="${base}" stroke="var(--speed)" vector-effect="non-scaling-stroke"/>
+  <line x1="${left+width}" y1="${top}" x2="${left+width}" y2="${base}" stroke="var(--grade)" vector-effect="non-scaling-stroke"/>
   ${bars}<path d="${path}" fill="none" stroke="var(--speed)" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-  <line id="runCursor" x1="${left}" y1="15" x2="${left}" y2="${base}" stroke="var(--play)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+  <line id="runCursor" x1="${left}" y1="${top}" x2="${left}" y2="${base}" stroke="var(--play)" stroke-width="3" vector-effect="non-scaling-stroke"/>
  </svg>`;
  updateRunCursor(total,left,width);
 }
-function updateRunCursor(total,left=20,width=960){
+function updateRunCursor(total,left=75,width=850){
  const elapsed=S.q.slice(0,S.k).reduce((t,p)=>t+p.t,0)+S.el,x=left+Math.min(elapsed,total)/total*width;
  $('runCursor').setAttribute('x1',x);$('runCursor').setAttribute('x2',x);
 }
@@ -477,13 +527,13 @@ function advance(){
  S.k++;S.el=0;S.announcedNext=false;if(S.k>=S.q.length)return finish();lap()
 }
 function draw(){const p=S.q[S.k],n=S.q[S.k+1];
- $('step').textContent=`${p.name} (${S.k+1}/${S.q.length})`;$('left').textContent=mmss(Math.ceil(p.t-S.el));
+ $('step').textContent=`${p.name} (${S.k+1}/${S.q.length})`;$('left').textContent=mmss(Math.ceil(p.t-S.el)).padStart(5,'0');
  $('next').textContent=n?`Ensuite : ${n.name}`:'Dernière étape';
  $('nextStep').classList.toggle('is-last',!n);
- $('nextSpeedBlock').hidden=!n;$('nextInclineBlock').hidden=!n;
- if(n){$('nextSpeed').textContent=n.s.toFixed(1);$('nextIncline').textContent=n.i}
- $('spd').textContent=p.s.toFixed(1);$('pace').textContent=pace(p.s);$('inc').textContent=p.i;
- $('elapsed').textContent=mmss(S.T);$('distance').textContent=(S.D/1000).toFixed(2)+' km';$('elevation').textContent=Math.round(S.U)+' m';
+ $('nextValues').hidden=!n;
+ if(n){$('nextSpeed').textContent=n.s.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});$('nextIncline').textContent=n.i}
+ $('spd').textContent=p.s.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});$('pace').textContent=pace(p.s);$('inc').textContent=p.i;
+ $('elapsed').textContent=mmss(S.T);$('distance').textContent=(S.D/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';$('elevation').textContent=Math.round(S.U)+' m';
  $('heartRate').textContent=freshHeartRate()?`${freshHeartRate()} bpm`:'—';
  const m=fresh();$('meas').textContent=m?`Tapis : ${m.v??'?'} km/h, pente ${m.i??'?'} %`:'';
  updateRunCursor(S.q.reduce((t,step)=>t+step.t,0));
@@ -534,17 +584,17 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
  const elevationPath=showElevation?pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yElevation(p.elevation).toFixed(1)}`).join(' '):'';
  const gradeBars=showGrade?gradeSegments.filter(p=>p.grade>0).map(p=>{
   const x1=x(p.start),x2=x(p.end),y=yGrade(p.grade);
-  return `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,x2-x1-2).toFixed(1)}" height="${(top+h-y).toFixed(1)}" fill="#70c95a" opacity=".8"/>`
+  return `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,x2-x1-2).toFixed(1)}" height="${(top+h-y).toFixed(1)}" fill="#93b94a" opacity=".5"/>`
  }).join(''):'';
  const heartRatePath=heartPoints.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)} ${yHeartRate(p.heartRate).toFixed(1)}`).join(' ');
  const ticks=4;
  const grid=Array.from({length:ticks+1},(_,i)=>{
   const yy=top+h-i/ticks*h,sv=maxSpeed*i/ticks,ev=maxElevation*i/ticks,tt=total*i/ticks,xx=x(tt);
-  const hrLabel=showHeartRate?`<text x="${left+w+75}" y="${yy+5}" fill="#f06b6b">${Math.round(maxHeartRate*i/ticks)}</text>`:'';
-  const elevationLabel=showElevation?`<text x="${left+w+10}" y="${yy+5}" fill="#b9d357">${Math.round(ev)}</text>`:'';
-  const gradeValue=maxGrade*i/ticks,gradeLabel=showGrade?`<text x="${left+w+(showElevation?102:10)}" y="${yy+5}" fill="#70c95a">${Number.isInteger(gradeValue)?gradeValue:gradeValue.toFixed(1)}</text>`:'';
-  return `<line x1="${left}" y1="${yy}" x2="${left+w}" y2="${yy}" stroke="#49616b" stroke-dasharray="3 5"/>
-   <text x="${left-10}" y="${yy+5}" text-anchor="end" fill="#70b7d1">${Math.round(sv)}</text>
+  const hrLabel=showHeartRate?`<text x="${left+w+75}" y="${yy+5}" fill="#f33f60">${Math.round(maxHeartRate*i/ticks)}</text>`:'';
+  const elevationLabel=showElevation?`<text x="${left+w+10}" y="${yy+5}" fill="#b4e540">${Math.round(ev)}</text>`:'';
+  const gradeValue=maxGrade*i/ticks,gradeLabel=showGrade?`<text x="${left+w+(showElevation?102:10)}" y="${yy+5}" fill="#93b94a">${Number.isInteger(gradeValue)?gradeValue:gradeValue.toFixed(1)}</text>`:'';
+  return `<line x1="${left}" y1="${yy}" x2="${left+w}" y2="${yy}" stroke="#344965"/>
+   <text x="${left-10}" y="${yy+5}" text-anchor="end" fill="#1db8e8">${Math.round(sv)}</text>
    ${elevationLabel}${gradeLabel}
    ${hrLabel}
    <line x1="${xx}" y1="${top+h}" x2="${xx}" y2="${top+h+5}" stroke="#b8cbd2"/>
@@ -559,18 +609,18 @@ function drawResultPlot(r,target='resultPlot',includeHeartRate=$('showHr').check
  }
  $(target).innerHTML=`<svg viewBox="0 0 ${viewWidth} 390" role="img" aria-label="Graphique de la vitesse${showElevation?', du dénivelé cumulé':''}${showGrade?', de la pente programmée':''}${showHeartRate?' et de la fréquence cardiaque':''} en fonction du temps">
   ${grid}
-  <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#70b7d1" stroke-width="2"/>
-  ${showElevation?`<line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b9d357" stroke-width="2"/>`:''}
-  ${showGrade?`<line x1="${left+w+(showElevation?92:0)}" y1="${top}" x2="${left+w+(showElevation?92:0)}" y2="${top+h}" stroke="#70c95a" stroke-width="2"/>`:''}
+  <line x1="${left}" y1="${top}" x2="${left}" y2="${top+h}" stroke="#1db8e8" stroke-width="2"/>
+  ${showElevation?`<line x1="${left+w}" y1="${top}" x2="${left+w}" y2="${top+h}" stroke="#b4e540" stroke-width="2"/>`:''}
+  ${showGrade?`<line x1="${left+w+(showElevation?92:0)}" y1="${top}" x2="${left+w+(showElevation?92:0)}" y2="${top+h}" stroke="#93b94a" stroke-width="2"/>`:''}
   <line x1="${left}" y1="${top+h}" x2="${left+w}" y2="${top+h}" stroke="#b8cbd2"/>
-  <text x="${left}" y="22" fill="#70b7d1" font-weight="700">Vitesse (km/h)</text>
-  ${showElevation?`<text x="${left+w}" y="22" text-anchor="end" fill="#b9d357" font-weight="700">Dénivelé cumulé (m)</text>`:''}
-  ${showGrade?`<text x="${left+w+(showElevation?200:0)}" y="22" text-anchor="end" fill="#70c95a" font-weight="700">Pente (%)</text>`:''}
-  ${showHeartRate?`<text x="${left+w+75}" y="22" text-anchor="start" fill="#f06b6b" font-weight="700">FC (bpm)</text>`:''}
+  <text x="${left}" y="22" fill="#1db8e8" font-weight="700">Vitesse (km/h)</text>
+  ${showElevation?`<text x="${left+w}" y="22" text-anchor="end" fill="#b4e540" font-weight="700">Dénivelé cumulé (m)</text>`:''}
+  ${showGrade?`<text x="${left+w+(showElevation?200:0)}" y="22" text-anchor="end" fill="#93b94a" font-weight="700">Pente (%)</text>`:''}
+  ${showHeartRate?`<text x="${left+w+75}" y="22" text-anchor="start" fill="#f33f60" font-weight="700">FC (bpm)</text>`:''}
   ${gradeBars}
-  ${speedPath?`<path d="${speedPath}" fill="none" stroke="#55b5dc" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
-  ${elevationPath?`<path d="${elevationPath}" fill="none" stroke="#c5df51" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
-  ${showHeartRate&&heartRatePath?`<path d="${heartRatePath}" fill="none" stroke="#f06b6b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+  ${speedPath?`<path d="${speedPath}" fill="none" stroke="#1db8e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+  ${elevationPath?`<path d="${elevationPath}" fill="none" stroke="#b4e540" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+  ${showHeartRate&&heartRatePath?`<path d="${heartRatePath}" fill="none" stroke="#f33f60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}
   <text x="${left+w/2}" y="382" text-anchor="middle" fill="#d4e0e4">Temps écoulé (min:s)</text>
  </svg>`
 }
@@ -604,7 +654,7 @@ function showEnd(){
  const maxHeartRate=heartRates.length?Math.max(...heartRates):null;
  $('resultName').textContent=`${result.name||'Séance'} · ${new Date(result.t0).toLocaleDateString('fr-FR')}`;
  $('resultTime').textContent=mmss(result.T);
- $('resultDistance').textContent=(result.D/1000).toFixed(2)+' km';
+ $('resultDistance').textContent=(result.D/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
  $('resultElevation').textContent=Math.round(result.U)+' m';
  $('resultAvgPace').textContent=averagePace?mmss(averagePace)+' /km':'—';
  $('resultHeartRate').textContent=averageHeartRate===null?'—':`${averageHeartRate} / ${maxHeartRate} bpm`;

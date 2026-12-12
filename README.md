@@ -11,4 +11,4 @@ Le shell de l’application est mis en cache pour permettre son ouverture hors l
 
 ## Versions
 
-La version actuelle est la 1.12. La [version 1.11](./index.v1.11.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
+La version actuelle est la 1.13. La [version 1.12](./index.v1.12.html) reste accessible dans le navigateur ; l’application installée ouvre la version actuelle.
